@@ -19,6 +19,9 @@ IMG_DIR = image
 TEST_NUM ?= 001_buildtrain
 TEST_DIR = $(TESTS_DIR)/$(TEST_NUM)
 
+# Bootloader version compiled into source (prefers git describe)
+BOOT_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1)
+
 # Compiler Flags for x86_64 UEFI
 CFLAGS = -target x86_64-unknown-windows \
          -ffreestanding \
@@ -26,7 +29,8 @@ CFLAGS = -target x86_64-unknown-windows \
          -mno-red-zone \
          -fshort-wchar \
          -Wall -Wextra \
-         -I$(SRC_DIR)
+		 -I$(SRC_DIR) \
+		 -DNABL_VERSION=\"$(BOOT_VERSION)\"
 
 LDFLAGS = -flavor link \
           -subsystem:efi_application \
