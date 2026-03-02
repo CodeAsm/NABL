@@ -40,8 +40,52 @@ void print_uint64(EFI_SYSTEM_TABLE *ST, CHAR16 *prefix, uint64_t value)
     ST->ConOut->OutputString(ST->ConOut, L"\r\n");
 }
 
+static void print_status(EFI_SYSTEM_TABLE *st, CHAR16 *label, EFI_STATUS status)
+{
+    st->ConOut->OutputString(st->ConOut, label);
+    print_uint64(st, L"", status);
+}
+
+static void print_entry_name(EFI_SYSTEM_TABLE *st, EFI_FILE_INFO *info, UINTN size)
+{
+    CHAR16 name[256];
+    UINTN i;
+    UINTN max_chars = 0;
+    UINTN header_size = 80; /* Offset of FileName in EFI_FILE_INFO */
+
+    if (size > header_size) {
+        max_chars = (size - header_size) / sizeof(CHAR16);
+    }
+
+    if (max_chars == 0) {
+        st->ConOut->OutputString(st->ConOut, L"<invalid entry>");
+        return;
+    }
+
+    if (max_chars > 255) {
+        max_chars = 255;
+    }
+
+    for (i = 0; i < max_chars; i++) {
+        name[i] = info->FileName[i];
+        if (name[i] == 0) {
+            break;
+        }
+    }
+
+    if (i == max_chars) {
+        name[255] = 0;
+    } else {
+        name[i] = 0;
+    }
+
+    st->ConOut->OutputString(st->ConOut, name);
+}
+
 EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 {
+    EFI_STATUS status;
+
     SystemTable->ConOut->OutputString(
         SystemTable->ConOut,
         L"=== NABL Bootloader Version " WIDEN(NABL_VERSION) L" ===\r\n\r\n"
@@ -50,24 +94,39 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     /* 1. Get Loaded Image Protocol */
     EFI_LOADED_IMAGE_PROTOCOL *LoadedImage;
 
-    SystemTable->BootServices->HandleProtocol(
+    status = SystemTable->BootServices->HandleProtocol(
         ImageHandle,
         &gEfiLoadedImageProtocolGuid,
         (void**)&LoadedImage
     );
 
+    if (status != EFI_SUCCESS) {
+        print_status(SystemTable, L"HandleProtocol(LoadedImage) failed: ", status);
+        goto halt;
+    }
+
     /* 2. Get File System Protocol from boot device */
     EFI_SIMPLE_FILE_SYSTEM_PROTOCOL *FileSystem;
 
-    SystemTable->BootServices->HandleProtocol(
+    status = SystemTable->BootServices->HandleProtocol(
         LoadedImage->DeviceHandle,
         &gEfiSimpleFileSystemProtocolGuid,
         (void**)&FileSystem
     );
 
+    if (status != EFI_SUCCESS) {
+        print_status(SystemTable, L"HandleProtocol(FileSystem) failed: ", status);
+        goto halt;
+    }
+
     /* 3. Open root volume */
     EFI_FILE_HANDLE Root;
-    FileSystem->OpenVolume(FileSystem, &Root);
+    status = FileSystem->OpenVolume(FileSystem, &Root);
+
+    if (status != EFI_SUCCESS) {
+        print_status(SystemTable, L"OpenVolume failed: ", status);
+        goto halt;
+    }
 
     SystemTable->ConOut->OutputString(
         SystemTable->ConOut,
@@ -80,25 +139,26 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     while (1)
     {
         UINTN size = sizeof(buffer);
-        EFI_STATUS status = Root->Read(Root, &size, buffer);
+        EFI_FILE_INFO *info;
 
-        if (status != EFI_SUCCESS || size == 0)
+        status = Root->Read(Root, &size, buffer);
+
+        if (status != EFI_SUCCESS) {
+            print_status(SystemTable, L"Read failed: ", status);
+            break;
+        }
+
+        if (size == 0)
             break;
 
-        EFI_FILE_INFO *info = (EFI_FILE_INFO*)buffer;
-
-        SystemTable->ConOut->OutputString(
-            SystemTable->ConOut,
-            info->FileName
-        );
-
-
-		print_uint64(SystemTable, L"\t", info->FileSize);
-		SystemTable->ConOut->OutputString(
-			SystemTable->ConOut,
-			L"\r\n"
-        );
+        info = (EFI_FILE_INFO*)buffer;
+        print_entry_name(SystemTable, info, size);
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\t");
+        print_uint64(SystemTable, L"", info->FileSize);
     }
+
+halt:
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nHalting...\r\n");
 
     while (1)
         __asm__("hlt");

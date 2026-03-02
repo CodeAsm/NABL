@@ -137,12 +137,26 @@ struct EFI_FILE_PROTOCOL {
 /* ========================================================= */
 
 typedef struct {
+    uint16_t Year;
+    uint8_t Month;
+    uint8_t Day;
+    uint8_t Hour;
+    uint8_t Minute;
+    uint8_t Second;
+    uint8_t Pad1;
+    uint32_t Nanosecond;
+    uint16_t TimeZone;
+    uint8_t Daylight;
+    uint8_t Pad2;
+} EFI_TIME;
+
+typedef struct {
     uint64_t Size;
     uint64_t FileSize;
     uint64_t PhysicalSize;
-    uint64_t CreateTime[3];
-    uint64_t LastAccessTime[3];
-    uint64_t ModificationTime[3];
+    EFI_TIME CreateTime;
+    EFI_TIME LastAccessTime;
+    EFI_TIME ModificationTime;
     uint64_t Attribute;
     CHAR16   FileName[1];
 } EFI_FILE_INFO;
