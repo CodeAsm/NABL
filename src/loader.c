@@ -7,6 +7,10 @@
 #define WIDEN2(x) L##x
 #define WIDEN(x) WIDEN2(x)
 
+#define KERNEL_LOAD_ADDR 0x100000
+#define KERNEL_CHUNK_SIZE 4096
+#define KERNEL_MAX_SIZE (16 * 1024 * 1024)
+
 
 // Minimal memcpy implementation
 void *memcpy(void *dest, const void *src, unsigned long n)
@@ -80,6 +84,60 @@ static void print_entry_name(EFI_SYSTEM_TABLE *st, EFI_FILE_INFO *info, UINTN si
     }
 
     st->ConOut->OutputString(st->ConOut, name);
+}
+
+static EFI_STATUS load_kernel_file(
+    EFI_SYSTEM_TABLE *SystemTable,
+    EFI_FILE_HANDLE Root,
+    uint64_t load_addr,
+    uint64_t *loaded_size
+)
+{
+    EFI_STATUS status;
+    EFI_FILE_HANDLE KernelFile;
+    CHAR16 kernel_path[] = L"kernel.bin";
+    uint8_t *dst = (uint8_t*)(UINTN)load_addr;
+    uint64_t total = 0;
+
+    *loaded_size = 0;
+
+    status = Root->Open(
+        Root,
+        &KernelFile,
+        kernel_path,
+        EFI_FILE_MODE_READ,
+        0
+    );
+
+    if (status != EFI_SUCCESS) {
+        return status;
+    }
+
+    while (1) {
+        UINTN chunk = KERNEL_CHUNK_SIZE;
+
+        if (total + chunk > KERNEL_MAX_SIZE) {
+            chunk = (UINTN)(KERNEL_MAX_SIZE - total);
+        }
+
+        if (chunk == 0) {
+            break;
+        }
+
+        status = KernelFile->Read(KernelFile, &chunk, dst + total);
+        if (status != EFI_SUCCESS) {
+            return status;
+        }
+
+        if (chunk == 0) {
+            break;
+        }
+
+        total += chunk;
+    }
+
+    *loaded_size = total;
+    return EFI_SUCCESS;
 }
 
 EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
@@ -156,6 +214,40 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
         SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\t");
         print_uint64(SystemTable, L"", info->FileSize);
     }
+
+    SystemTable->ConOut->OutputString(SystemTable->ConOut,
+        L"======\r\n"
+	);
+
+    /* 5. Re-open root so file cursor is reset before opening kernel.bin */
+    status = FileSystem->OpenVolume(FileSystem, &Root);
+    if (status != EFI_SUCCESS) {
+        print_status(SystemTable, L"OpenVolume (reload) failed: ", status);
+        goto halt;
+    }
+
+    /* 6. Load kernel.bin into memory at 0x100000 */
+    uint64_t kernel_size = 0;
+    status = load_kernel_file(SystemTable, Root, KERNEL_LOAD_ADDR, &kernel_size);
+    if (status != EFI_SUCCESS) {
+        print_status(SystemTable, L"Loading kernel.bin failed: ", status);
+        goto halt;
+    }
+
+    if (kernel_size == 0) {
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"kernel.bin is empty\r\n");
+        goto halt;
+    }
+
+    print_uint64(SystemTable, L"Kernel load address: ", KERNEL_LOAD_ADDR);
+    print_uint64(SystemTable, L"Kernel loaded size: ", kernel_size);
+
+    /* 7. Jump to loaded kernel entry point */
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Jumping to kernel...\r\n");
+    void (*kernel_entry)(void) = (void (*)(void))(UINTN)KERNEL_LOAD_ADDR;
+    kernel_entry();
+
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Kernel returned to bootloader\r\n");
 
 halt:
     SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nHalting...\r\n");

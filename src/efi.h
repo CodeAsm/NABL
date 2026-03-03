@@ -14,6 +14,7 @@ typedef void* EFI_HANDLE;
 typedef uint64_t EFI_STATUS;
 
 #define EFI_SUCCESS 0
+#define EFI_FILE_MODE_READ 0x0000000000000001ULL
 
 /* ========================================================= */
 /* GUID                                                      */

@@ -8,6 +8,13 @@ static inline void outb(uint16_t port, uint8_t value)
     __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
 }
 
+static inline uint8_t inb(uint16_t port)
+{
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
 void serial_init()
 {
     outb(COM1 + 1, 0x00);
@@ -21,7 +28,7 @@ void serial_init()
 
 void serial_write(char c)
 {
-    while ((*(volatile uint8_t*)(COM1 + 5) & 0x20) == 0);
+    while ((inb(COM1 + 5) & 0x20) == 0);
     outb(COM1, c);
 }
 
@@ -48,8 +55,16 @@ void kernel_main()
     print_hex(KERNEL_LOAD_ADDR);
     serial_print("\r\n");
     serial_print("SUCCESS: Build train test passed!\r\n");
-    serial_print("Exiting...\r\n");
-    
-    // Exit gracefully - return to bootloader
-    return;
+    serial_print("Kernel entry reached successfully.\r\n");
+}
+
+/* Place this symbol first in the kernel image so bootloader jump lands here. */
+__attribute__((section(".text.start")))
+void kernel_entry(void)
+{
+    kernel_main();
+
+    for (;;) {
+        __asm__ volatile ("hlt");
+    }
 }
