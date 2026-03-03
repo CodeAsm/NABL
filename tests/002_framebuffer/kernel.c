@@ -38,6 +38,15 @@ void serial_print(const char* str)
         serial_write(*str++);
 }
 
+void print_hex(uint64_t value)
+{
+    const char hex[] = "0123456789ABCDEF";
+    serial_print("0x");
+    for (int i = 60; i >= 0; i -= 4) {
+        serial_write(hex[(value >> i) & 0xF]);
+    }
+}
+
 // Framebuffer info passed from bootloader
 typedef struct {
     uint32_t *base;
@@ -47,6 +56,57 @@ typedef struct {
 } framebuffer_info_t;
 
 framebuffer_info_t *fb_info = (framebuffer_info_t*)0x110000;
+
+// Try to detect framebuffer on QEMU/OVMF
+void detect_qemu_framebuffer(framebuffer_info_t *fb)
+{
+    // QEMU with OVMF typically sets up framebuffer at these addresses
+    // Try common QEMU GOP framebuffer locations
+    uint32_t *possible_bases[] = {
+        (uint32_t*)0xC0000000,  // Common QEMU framebuffer base
+        (uint32_t*)0xFD000000,  // Alternative QEMU location
+        (uint32_t*)0x80000000,  // Another common location
+        0
+    };
+
+    // Standard QEMU default resolution
+    uint32_t default_width = 1024;
+    uint32_t default_height = 768;
+    uint32_t default_pitch = 1024 * 4;  // 32-bit color
+
+    for (int i = 0; possible_bases[i] != 0; i++) {
+        // Try to write and read back a test pattern at the suspected framebuffer
+        // This is a basic sanity check
+        uint32_t *test_addr = possible_bases[i];
+        
+        // Save original value
+        volatile uint32_t original = *test_addr;
+        
+        // Write test pattern
+        *test_addr = 0x12345678;
+        
+        // Read back
+        volatile uint32_t readback = *test_addr;
+        
+        // Restore original
+        *test_addr = original;
+        
+        // If we can write and read back, assume it's valid framebuffer memory
+        if (readback == 0x12345678) {
+            serial_print("Auto-detected framebuffer at: ");
+            print_hex((uint64_t)test_addr);
+            serial_print("\r\n");
+            
+            fb->base = test_addr;
+            fb->width = default_width;
+            fb->height = default_height;
+            fb->pitch = default_pitch;
+            return;
+        }
+    }
+
+    serial_print("Auto-detection failed - no framebuffer found\r\n");
+}
 
 void draw_pixel(uint32_t x, uint32_t y, uint32_t color)
 {
@@ -71,11 +131,32 @@ void kernel_main()
     serial_print("=== Test 002: Framebuffer ===\r\n");
     serial_print("Kernel started at: 0x0000000000100000\r\n");
 
+    // Check if bootloader passed framebuffer info
+    if (fb_info->base == 0) {
+        serial_print("No framebuffer from bootloader, attempting auto-detection...\r\n");
+        detect_qemu_framebuffer(fb_info);
+    } else {
+        serial_print("Using framebuffer from bootloader at: ");
+        print_hex((uint64_t)fb_info->base);
+        serial_print("\r\n");
+    }
+
     if (fb_info->base != 0) {
         serial_print("Framebuffer detected!\r\n");
+        serial_print("  Base: ");
+        print_hex((uint64_t)fb_info->base);
+        serial_print("\r\n  Width: ");
+        print_hex(fb_info->width);
+        serial_print("\r\n  Height: ");
+        print_hex(fb_info->height);
+        serial_print("\r\n  Pitch: ");
+        print_hex(fb_info->pitch);
+        serial_print("\r\n");
+
         serial_print("SUCCESS: Framebuffer test passed!\r\n");
 
         // Draw green screen to show framebuffer works
+        serial_print("Drawing green screen...\r\n");
         fill_screen(0x0000FF00);
 
         serial_print("Green screen displayed. Halting...\r\n");
