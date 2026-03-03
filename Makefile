@@ -13,11 +13,6 @@ QEMU = qemu-system-x86_64
 SRC_DIR = src
 TESTS_DIR = tests
 BUILD_DIR = build
-IMG_DIR = image
-
-# Test selection (default to 001)
-TEST_NUM ?= 001_buildtrain
-TEST_DIR = $(TESTS_DIR)/$(TEST_NUM)
 
 # Bootloader version compiled into source (prefers git describe)
 BOOT_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1)
@@ -38,25 +33,27 @@ LDFLAGS = -flavor link \
           -dll \
           -nodefaultlib
 
-# Files
+# Bootloader files
 LOADER_SRC = $(SRC_DIR)/loader.c
 LOADER_OBJ = $(BUILD_DIR)/loader.o
 BOOTX64_EFI = $(BUILD_DIR)/BOOTX64.EFI
 
-KERNEL_SRC = $(TEST_DIR)/kernel.c
-KERNEL_OBJ = $(BUILD_DIR)/kernel.o
-KERNEL_ELF = $(BUILD_DIR)/kernel.elf
-KERNEL_BIN = $(BUILD_DIR)/kernel.bin
+# Test kernels
+KERNEL_001 = $(BUILD_DIR)/kernel-001.bin
+KERNEL_002 = $(BUILD_DIR)/kernel-002.bin
 
-DISK_IMG = $(BUILD_DIR)/disk.img
+# Disk images
+DISK_001 = $(BUILD_DIR)/disk-001.img
+DISK_002 = $(BUILD_DIR)/disk-002.img
+
 OVMF = /usr/share/OVMF/x64/OVMF.4m.fd
 
 # Targets
-.PHONY: all clean run test test-001 test-002
+.PHONY: all clean run test test-001 test-002 kernel-001 kernel-002 disk-001 disk-002
 
-all: $(BOOTX64_EFI) $(KERNEL_BIN) $(DISK_IMG)
+all: $(BOOTX64_EFI) kernel-001 kernel-002 disk-001 disk-002
 
-# Loader compilation
+# Bootloader compilation
 $(LOADER_OBJ): $(LOADER_SRC)
 	@$(MKDIR) $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $(LOADER_SRC) -o $(LOADER_OBJ)
@@ -64,53 +61,48 @@ $(LOADER_OBJ): $(LOADER_SRC)
 $(BOOTX64_EFI): $(LOADER_OBJ)
 	$(LD) $(LDFLAGS) -out:$(BOOTX64_EFI) $(LOADER_OBJ)
 
-# Kernel compilation
-$(KERNEL_OBJ): $(KERNEL_SRC)
-	@$(MKDIR) $(BUILD_DIR)
-	$(CC) -ffreestanding \
-		-fno-stack-protector \
-		-mno-red-zone \
-		-c $(KERNEL_SRC) -o $(KERNEL_OBJ)
+# Kernel compilation - roep Makefile aan in elke test directory
+kernel-001:
+	@$(MAKE) -C $(TESTS_DIR)/001_buildtrain
 
-$(KERNEL_ELF): $(KERNEL_OBJ)
-	$(LD) $(KERNEL_OBJ) -o $(KERNEL_ELF)
+kernel-002:
+	@$(MAKE) -C $(TESTS_DIR)/002_framebuffer
 
-$(KERNEL_BIN): $(KERNEL_ELF)
-	$(OBJCOPY) -O binary $(KERNEL_ELF) $(KERNEL_BIN)
+# Disk image creation per test
+disk-001: $(BOOTX64_EFI) kernel-001
+	@$(MKDIR) $(BUILD_DIR)/image-001/EFI/BOOT
+	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-001/EFI/BOOT/
+	cp $(KERNEL_001) $(BUILD_DIR)/image-001/kernel.bin
+	$(DD) if=/dev/zero of=$(DISK_001) bs=1M count=64
+	@echo "Creating vfat filesystem for test 001..."
+	@mkfs.vfat $(DISK_001) 2>/dev/null || echo "Note: mkfs.vfat may need installation"
+	@echo "Populating disk image 001..."
+	@mcopy -i $(DISK_001) -s $(BUILD_DIR)/image-001/* :: 2>/dev/null || echo "Note: mcopy failed"
 
-# Disk image creation with loopback mount
-$(DISK_IMG): $(BOOTX64_EFI) $(KERNEL_BIN)
-	@$(MKDIR) $(IMG_DIR)/EFI/BOOT
-	cp $(BOOTX64_EFI) $(IMG_DIR)/EFI/BOOT/
-	cp $(KERNEL_BIN) $(IMG_DIR)/
-	$(DD) if=/dev/zero of=$(DISK_IMG) bs=1M count=64
-	@echo "Creating vfat filesystem..." && \
-	  mkfs.vfat $(DISK_IMG) 2>/dev/null || \
-	  echo "Note: mkfs.vfat may need installation"
-	@echo "Populating disk image..." && \
-	  mcopy -i $(DISK_IMG) -s $(IMG_DIR)/* :: 2>/dev/null || \
-	  echo "Note: mcopy failed, disk may be empty"
+disk-002: $(BOOTX64_EFI) kernel-002
+	@$(MKDIR) $(BUILD_DIR)/image-002/EFI/BOOT
+	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-002/EFI/BOOT/
+	cp $(KERNEL_002) $(BUILD_DIR)/image-002/kernel.bin
+	$(DD) if=/dev/zero of=$(DISK_002) bs=1M count=64
+	@echo "Creating vfat filesystem for test 002..."
+	@mkfs.vfat $(DISK_002) 2>/dev/null || echo "Note: mkfs.vfat may need installation"
+	@echo "Populating disk image 002..."
+	@mcopy -i $(DISK_002) -s $(BUILD_DIR)/image-002/* :: 2>/dev/null || echo "Note: mcopy failed"
 
-# Run QEMU
-run: $(BOOTX64_EFI) $(KERNEL_BIN)
-	@$(MKDIR) $(IMG_DIR)/EFI/BOOT
-	cp $(BOOTX64_EFI) $(IMG_DIR)/EFI/BOOT/
-	cp $(KERNEL_BIN) $(IMG_DIR)/
+# Run specific test
+test-001: disk-001
+	@echo "Running test 001_buildtrain..."
 	$(QEMU) \
 		-bios $(OVMF) \
-		-drive format=raw,file=fat:rw:$(IMG_DIR) \
+		-drive format=raw,file=$(DISK_001) \
 		-serial stdio
 
-# Test individual test
-test-001:
-	@echo "Running test 001_buildtrain..."
-	@$(MAKE) clean
-	@$(MAKE) TEST_NUM=001_buildtrain run
-
-test-002:
+test-002: disk-002
 	@echo "Running test 002_framebuffer..."
-	@$(MAKE) clean
-	@$(MAKE) TEST_NUM=002_framebuffer run
+	$(QEMU) \
+		-bios $(OVMF) \
+		-drive format=raw,file=$(DISK_002) \
+		-serial stdio
 
 # Run all tests sequentially
 test:
@@ -123,15 +115,13 @@ test:
 	@echo ""
 	@echo "=== All tests complete ==="
 
-# Run QEMU with disk image
-run-disk: $(DISK_IMG)
-	$(QEMU) \
-		-bios $(OVMF) \
-		-drive format=raw,file=$(DISK_IMG) \
-		-serial stdio
+# Convenience target - run default test
+run: test-001
 
 # Clean
 clean:
-	$(RM) $(BUILD_DIR) $(IMG_DIR) $(DISK_IMG)
+	$(RM) $(BUILD_DIR)
+	@$(MAKE) -C $(TESTS_DIR)/001_buildtrain clean 2>/dev/null || true
+	@$(MAKE) -C $(TESTS_DIR)/002_framebuffer clean 2>/dev/null || true
 
 .DEFAULT_GOAL := all
