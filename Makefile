@@ -82,9 +82,6 @@ disk-$(1): $(BOOTX64_EFI) kernel-$(1)
 test-$(1): disk-$(1)
 	@echo "Running test $(2)..."
 	$(QEMU) \
-		-machine q35,i8042=on \
-		-device qemu-xhci,id=xhci \
-		-device usb-kbd,bus=xhci.0 \
 		-bios $(OVMF) \
 		-drive format=raw,file=$(BUILD_DIR)/disk-$(1).img \
 		-serial stdio 

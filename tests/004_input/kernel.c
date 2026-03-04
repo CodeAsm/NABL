@@ -76,6 +76,18 @@ void *memset(void *dst, int value, uint64_t count)
     return dst;
 }
 
+void *memcpy(void *dst, const void *src, uint64_t count)
+{
+	uint8_t *d = (uint8_t *)dst;
+	const uint8_t *s = (const uint8_t *)src;
+
+	for (uint64_t i = 0; i < count; i++) {
+		d[i] = s[i];
+	}
+
+	return dst;
+}
+
 void serial_init()
 {
     outb(COM1 + 1, 0x00);
@@ -459,6 +471,89 @@ void draw_string(uint32_t x, uint32_t y, const char *str, uint32_t fg_color, uin
     }
 }
 
+// PS2 keyboard reading
+uint8_t ps2_read_scancode(void)
+{
+    const uint16_t PS2_STATUS_PORT = 0x64;
+    const uint16_t PS2_DATA_PORT = 0x60;
+
+    // Wait for data to be available
+    while ((inb(PS2_STATUS_PORT) & 0x01) == 0);
+
+    return inb(PS2_DATA_PORT);
+}
+
+// Simple PS2 scancode to ASCII conversion (US layout, unshifted)
+char ps2_scancode_to_ascii(uint8_t scancode)
+{
+    // Basic US keyboard layout (non-shift)
+    const char scancode_map[] = {
+        0,    0,   '1', '2', '3', '4', '5', '6',  // 0x00-0x07
+        '7',  '8', '9', '0', '-', '=',   0,   0,  // 0x08-0x0F
+        'q',  'w', 'e', 'r', 't', 'y', 'u', 'i',  // 0x10-0x17
+        'o',  'p', '[', ']',   0,   0, 'a', 's',  // 0x18-0x1F
+        'd',  'f', 'g', 'h', 'j', 'k', 'l', ';',  // 0x20-0x27
+        '\'', '`',  0, '\\', 'z', 'x', 'c', 'v',  // 0x28-0x2F
+        'b',  'n', 'm', ',', '.', '/',  0,   0,  // 0x30-0x37
+        ' ',  0,   0,   0,   0,   0,   0,   0,   // 0x38-0x3F (0x39 = space)
+    };
+
+    if (scancode < sizeof(scancode_map)) {
+        return scancode_map[scancode];
+    }
+
+    return 0;
+}
+
+// On-screen keyboard demo: read and display typed characters
+void keyboard_type_demo(void)
+{
+    const uint32_t char_w = 16;
+    const uint32_t char_h = 16;
+    uint32_t cursor_x = 10;
+    uint32_t cursor_y = 50;
+
+    serial_print("PS2 Keyboard demo started. Type characters...\r\n");
+
+    while (1) {
+        uint8_t scancode = ps2_read_scancode();
+		
+        // Skip key releases (0xF0 prefix)
+        if (scancode == 0xF0) {
+            ps2_read_scancode();
+            continue;
+        }
+
+        char c = ps2_scancode_to_ascii(scancode);
+
+        if (c == 0) {
+            continue; // Unmapped key, skip
+        }
+
+        // Draw character
+        draw_char(cursor_x, cursor_y, c, COLOR_WHITE, COLOR_BLUE);
+        cursor_x += char_w;
+
+        // Check if we've gone past the right edge
+        if (cursor_x >= fb_info->width - char_w) {
+            cursor_x = 10;
+            cursor_y += char_h;
+        }
+
+        // Check if we've gone past the bottom edge
+        if (cursor_y >= fb_info->height - char_h) {
+            // Clear screen and restart from top
+            fill_screen(COLOR_BLUE);
+            draw_string(10, 10, "Input Test", COLOR_WHITE, COLOR_BLACK);
+            cursor_x = 10;
+            cursor_y = 50;
+        }
+
+        // Echo to serial for debugging
+        serial_write(c);
+    }
+}
+
 int find_keyboard(void)
 {
 	 serial_print("Scanning PS2/i2c or USB bus for keyboard device...\r\n");
@@ -476,12 +571,13 @@ int find_keyboard(void)
 	// Bit 1: Input buffer status (1 = input buffer full)
 	if (status != 0xFF && status != 0x00) {
 		serial_print("PS2 Keyboard detected\r\n");
+		keyboard_type_demo();
 		return 1;
 	}
 	
 	serial_print("No PS2 keyboard found\r\n");
 
-	
+
     serial_print("Scanning PCI bus for USB Host Controllers...\r\n");
 
     usb_scan_ctx_t scan = { .found_usb_host = 0 };
