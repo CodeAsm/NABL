@@ -38,22 +38,23 @@ LOADER_SRC = $(SRC_DIR)/loader.c
 LOADER_OBJ = $(BUILD_DIR)/loader.o
 BOOTX64_EFI = $(BUILD_DIR)/BOOTX64.EFI
 
-# Test kernels
-KERNEL_001 = $(BUILD_DIR)/kernel-001.bin
-KERNEL_002 = $(BUILD_DIR)/kernel-002.bin
-KERNEL_003 = $(BUILD_DIR)/kernel-003.bin
+# Auto-discovered tests from tests/*/
+TEST_DIRS = $(sort $(patsubst %/,%,$(wildcard $(TESTS_DIR)/*/)))
+TEST_NAMES = $(notdir $(TEST_DIRS))
+test_id = $(firstword $(subst _, ,$(1)))
 
-# Disk images
-DISK_001 = $(BUILD_DIR)/disk-001.img
-DISK_002 = $(BUILD_DIR)/disk-002.img
-DISK_003 = $(BUILD_DIR)/disk-003.img
+TEST_IDS = $(foreach t,$(TEST_NAMES),$(call test_id,$(t)))
+KERNEL_TARGETS = $(addprefix kernel-,$(TEST_IDS))
+DISK_TARGETS = $(addprefix disk-,$(TEST_IDS))
+TEST_TARGETS = $(addprefix test-,$(TEST_IDS))
+RUN_TARGET = $(if $(firstword $(TEST_IDS)),test-$(firstword $(TEST_IDS)),)
 
 OVMF = /usr/share/OVMF/x64/OVMF.4m.fd
 
 # Targets
-.PHONY: all clean run test test-001 test-002 test-003 kernel-001 kernel-002 kernel-003 disk-001 disk-002 disk-003
+.PHONY: all clean run test $(KERNEL_TARGETS) $(DISK_TARGETS) $(TEST_TARGETS)
 
-all: $(BOOTX64_EFI) kernel-001 kernel-002 kernel-003 disk-001 disk-002 disk-003
+all: $(BOOTX64_EFI) $(KERNEL_TARGETS) $(DISK_TARGETS)
 
 # Bootloader compilation
 $(LOADER_OBJ): $(LOADER_SRC)
@@ -63,91 +64,59 @@ $(LOADER_OBJ): $(LOADER_SRC)
 $(BOOTX64_EFI): $(LOADER_OBJ)
 	$(LD) $(LDFLAGS) -out:$(BOOTX64_EFI) $(LOADER_OBJ)
 
-# Kernel compilation - roep Makefile aan in elke test directory
-kernel-001:
-	@$(MAKE) -C $(TESTS_DIR)/001_buildtrain
+# Generate kernel-<id>, disk-<id> and test-<id> targets per tests/<id>_<name>/
+define DEFINE_TEST_RULES
+kernel-$(1):
+	@$(MAKE) -C $(TESTS_DIR)/$(2)
 
-kernel-002:
-	@$(MAKE) -C $(TESTS_DIR)/002_framebuffer
+disk-$(1): $(BOOTX64_EFI) kernel-$(1)
+	@$(MKDIR) $(BUILD_DIR)/image-$(1)/EFI/BOOT
+	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-$(1)/EFI/BOOT/
+	cp $(BUILD_DIR)/kernel-$(1).bin $(BUILD_DIR)/image-$(1)/kernel.bin
+	$(DD) if=/dev/zero of=$(BUILD_DIR)/disk-$(1).img bs=1M count=64
+	@echo "Creating vfat filesystem for test $(1)..."
+	@$(MKFS) $(BUILD_DIR)/disk-$(1).img 2>/dev/null || echo "Note: mkfs.vfat may need installation"
+	@echo "Populating disk image $(1)..."
+	@$(MCOPY) -i $(BUILD_DIR)/disk-$(1).img -s $(BUILD_DIR)/image-$(1)/* :: 2>/dev/null || echo "Note: mcopy failed"
 
-kernel-003:
-	@$(MAKE) -C $(TESTS_DIR)/003_driver
-
-# Disk image creation per test
-disk-001: $(BOOTX64_EFI) kernel-001
-	@$(MKDIR) $(BUILD_DIR)/image-001/EFI/BOOT
-	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-001/EFI/BOOT/
-	cp $(KERNEL_001) $(BUILD_DIR)/image-001/kernel.bin
-	$(DD) if=/dev/zero of=$(DISK_001) bs=1M count=64
-	@echo "Creating vfat filesystem for test 001..."
-	@mkfs.vfat $(DISK_001) 2>/dev/null || echo "Note: mkfs.vfat may need installation"
-	@echo "Populating disk image 001..."
-	@mcopy -i $(DISK_001) -s $(BUILD_DIR)/image-001/* :: 2>/dev/null || echo "Note: mcopy failed"
-
-disk-002: $(BOOTX64_EFI) kernel-002
-	@$(MKDIR) $(BUILD_DIR)/image-002/EFI/BOOT
-	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-002/EFI/BOOT/
-	cp $(KERNEL_002) $(BUILD_DIR)/image-002/kernel.bin
-	$(DD) if=/dev/zero of=$(DISK_002) bs=1M count=64
-	@echo "Creating vfat filesystem for test 002..."
-	@mkfs.vfat $(DISK_002) 2>/dev/null || echo "Note: mkfs.vfat may need installation"
-	@echo "Populating disk image 002..."
-	@mcopy -i $(DISK_002) -s $(BUILD_DIR)/image-002/* :: 2>/dev/null || echo "Note: mcopy failed"
-
-disk-003: $(BOOTX64_EFI) kernel-003
-	@$(MKDIR) $(BUILD_DIR)/image-003/EFI/BOOT
-	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-003/EFI/BOOT/
-	cp $(KERNEL_003) $(BUILD_DIR)/image-003/kernel.bin
-	$(DD) if=/dev/zero of=$(DISK_003) bs=1M count=64
-	@echo "Creating vfat filesystem for test 003..."
-	@mkfs.vfat $(DISK_003) 2>/dev/null || echo "Note: mkfs.vfat may need installation"
-	@echo "Populating disk image 003..."
-	@mcopy -i $(DISK_003) -s $(BUILD_DIR)/image-003/* :: 2>/dev/null || echo "Note: mcopy failed"
-
-# Run specific test
-test-001: disk-001
-	@echo "Running test 001_buildtrain..."
+test-$(1): disk-$(1)
+	@echo "Running test $(2)..."
 	$(QEMU) \
+		-machine q35,i8042=on \
+		-device qemu-xhci,id=xhci \
+		-device usb-kbd,bus=xhci.0 \
 		-bios $(OVMF) \
-		-drive format=raw,file=$(DISK_001) \
-		-serial stdio
+		-drive format=raw,file=$(BUILD_DIR)/disk-$(1).img \
+		-serial stdio 
+endef
 
-test-002: disk-002
-	@echo "Running test 002_framebuffer..."
-	$(QEMU) \
-		-bios $(OVMF) \
-		-drive format=raw,file=$(DISK_002) \
-		-serial stdio
-
-test-003: disk-003
-	@echo "Running test 003_driver..."
-	$(QEMU) \
-		-bios $(OVMF) \
-		-drive format=raw,file=$(DISK_003) \
-		-serial stdio
+$(foreach test_name,$(TEST_NAMES),$(eval $(call DEFINE_TEST_RULES,$(call test_id,$(test_name)),$(test_name))))
 
 # Run all tests sequentially
 test:
 	@echo "=== Running NABL Test Suite ==="
-	@$(MAKE) test-001
-	@echo ""
-	@echo "Test 001 complete. Press ENTER for test 002..."
-	@read dummy
-	@$(MAKE) test-002
-	@echo ""
-	@echo "Test 002 complete. Press ENTER for test 003..."
-	@read dummy
-	@$(MAKE) test-003
-	@echo ""
-	@echo "=== All tests complete ==="
+	@set -e; \
+	if [ -z "$(TEST_IDS)" ]; then \
+		echo "No tests found under $(TESTS_DIR)/"; \
+		exit 0; \
+	fi; \
+	for id in $(TEST_IDS); do \
+		$(MAKE) test-$$id; \
+		echo ""; \
+	done; \
+	echo "=== All tests complete ==="
 
 # Convenience target - run default test
-run: test-001
+run: $(RUN_TARGET)
+	@if [ -z "$(RUN_TARGET)" ]; then \
+		echo "No tests found under $(TESTS_DIR)/"; \
+		exit 1; \
+	fi
 
 # Clean
 clean:
 	$(RM) $(BUILD_DIR)
-	@$(MAKE) -C $(TESTS_DIR)/001_buildtrain clean 2>/dev/null || true
-	@$(MAKE) -C $(TESTS_DIR)/002_framebuffer clean 2>/dev/null || true
-	@$(MAKE) -C $(TESTS_DIR)/003_driver clean 2>/dev/null || true
+	@for dir in $(TEST_DIRS); do \
+		$(MAKE) -C $$dir clean 2>/dev/null || true; \
+	done
 .DEFAULT_GOAL := all
