@@ -21,6 +21,8 @@ BOOT_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo
 CFLAGS = -target x86_64-unknown-windows \
          -ffreestanding \
          -fno-stack-protector \
+         -fno-stack-check \
+         -mno-stack-arg-probe \
          -mno-red-zone \
          -fshort-wchar \
          -Wall -Wextra \
@@ -73,6 +75,7 @@ disk-$(1): $(BOOTX64_EFI) kernel-$(1)
 	@$(MKDIR) $(BUILD_DIR)/image-$(1)/EFI/BOOT
 	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-$(1)/EFI/BOOT/
 	cp $(BUILD_DIR)/kernel-$(1).bin $(BUILD_DIR)/image-$(1)/kernel.bin
+	mv $(BUILD_DIR)/config.cfg $(BUILD_DIR)/image-$(1)/config.cfg
 	$(DD) if=/dev/zero of=$(BUILD_DIR)/disk-$(1).img bs=1M count=64
 	@echo "Creating vfat filesystem for test $(1)..."
 	@$(MKFS) $(BUILD_DIR)/disk-$(1).img 2>/dev/null || echo "Note: mkfs.vfat may need installation"

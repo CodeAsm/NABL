@@ -35,7 +35,7 @@ The most “Singularity-like" approuch would be:
 
 UEFI stage:
 
-* louds kernel image (native microkernel)
+* loads kernel image (native microkernel)
 * Transfers memory map
 * Transfers framebuffer info
 * ExitBootServices

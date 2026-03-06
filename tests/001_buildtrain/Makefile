@@ -15,6 +15,7 @@ LINKER_SCRIPT = linker.ld
 KERNEL_OBJ = $(BUILD_DIR)/kernel-001.o
 KERNEL_ELF = $(BUILD_DIR)/kernel-001.elf
 KERNEL_BIN = $(BUILD_DIR)/kernel-001.bin
+CONFIG_FILE = $(BUILD_DIR)/config.cfg
 
 # Compiler flags
 CFLAGS = -target x86_64-elf \
@@ -29,7 +30,7 @@ LDFLAGS = -T $(LINKER_SCRIPT)
 
 .PHONY: all clean
 
-all: $(KERNEL_BIN)
+all: $(KERNEL_BIN) $(CONFIG_FILE)
 
 $(KERNEL_OBJ): $(KERNEL_SRC)
 	@mkdir -p $(BUILD_DIR)
@@ -40,6 +41,10 @@ $(KERNEL_ELF): $(KERNEL_OBJ) $(LINKER_SCRIPT)
 
 $(KERNEL_BIN): $(KERNEL_ELF)
 	$(OBJCOPY) -O binary $(KERNEL_ELF) $(KERNEL_BIN)
+
+$(CONFIG_FILE): ../../config.cfg
+	@mkdir -p $(BUILD_DIR)
+	cp ../../config.cfg $(CONFIG_FILE)
 
 clean:
 	rm -f $(KERNEL_OBJ) $(KERNEL_ELF) $(KERNEL_BIN)
