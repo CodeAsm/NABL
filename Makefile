@@ -53,8 +53,12 @@ RUN_TARGET = $(if $(firstword $(TEST_IDS)),test-$(firstword $(TEST_IDS)),)
 
 OVMF = /usr/share/OVMF/x64/OVMF.4m.fd
 
+# Aetherium targets
+AETHERIUM_KERNEL = $(BUILD_DIR)/aetherium.bin
+AETHERIUM_DISK = $(BUILD_DIR)/disk-aetherium.img
+
 # Targets
-.PHONY: all clean run test $(KERNEL_TARGETS) $(DISK_TARGETS) $(TEST_TARGETS)
+.PHONY: all clean run test aetherium run-aetherium $(KERNEL_TARGETS) $(DISK_TARGETS) $(TEST_TARGETS)
 
 all: $(BOOTX64_EFI) $(KERNEL_TARGETS) $(DISK_TARGETS)
 
@@ -91,6 +95,31 @@ test-$(1): disk-$(1)
 endef
 
 $(foreach test_name,$(TEST_NAMES),$(eval $(call DEFINE_TEST_RULES,$(call test_id,$(test_name)),$(test_name))))
+
+# Aetherium build and run
+aetherium-kernel:
+	@$(MAKE) -C aetherium
+
+aetherium-disk: $(BOOTX64_EFI) aetherium-kernel
+	@$(MKDIR) $(BUILD_DIR)/image-aetherium/EFI/BOOT
+	cp $(BOOTX64_EFI) $(BUILD_DIR)/image-aetherium/EFI/BOOT/
+	cp $(AETHERIUM_KERNEL) $(BUILD_DIR)/image-aetherium/aetherium.bin
+	if [ -f $(BUILD_DIR)/config.cfg ]; then cp $(BUILD_DIR)/config.cfg $(BUILD_DIR)/image-aetherium/config.cfg; fi
+	$(DD) if=/dev/zero of=$(AETHERIUM_DISK) bs=1M count=64
+	@echo "Creating vfat filesystem for aetherium..."
+	@$(MKFS) $(AETHERIUM_DISK) 2>/dev/null || echo "Note: mkfs.vfat may need installation"
+	@echo "Populating disk image for aetherium..."
+	@$(MCOPY) -i $(AETHERIUM_DISK) -s $(BUILD_DIR)/image-aetherium/* :: 2>/dev/null || echo "Note: mcopy failed"
+
+run-aetherium: aetherium-disk
+	@echo "Running aetherium..."
+	$(QEMU) \
+		-bios $(OVMF) \
+		-drive format=raw,file=$(AETHERIUM_DISK) \
+		-serial stdio
+
+# Convenience alias
+aetherium: run-aetherium
 
 # Run all tests sequentially
 test:
