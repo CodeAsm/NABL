@@ -1,0 +1,13 @@
+#ifndef MAIN_H
+#define MAIN_H
+#include <stdint.h>
+#include "include/boot_info.h"
+#include "helper/util.h"
+#include "helper/cpu.h"
+#include "drivers/serial/serial.h"
+#include "drivers/pci/video/qemuvga.h"
+#include "helper/graphics/graphics.h"
+#include "drivers/ps2/ps2.h"
+// Kernel entry point
+void kernel_main(BootInfo *boot_info);
+#endif // MAIN_H

@@ -1,0 +1,113 @@
+// cpu.c - CPU-specific functions and structures
+#include "cpu.h"
+#include "util.h"
+#include "../drivers/serial/serial.h"
+
+int getcpu() 
+{
+	
+	struct {
+		uint32_t eax;
+		uint32_t ebx;
+		uint32_t ecx;
+		uint32_t edx;
+	} cpu_info;
+	__asm__ volatile (
+		"cpuid"
+		: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
+		: "a"(0xB), "c"(0)
+	);
+
+	serial_print("CPU Core ID: ");
+	uint32_t core_id = cpu_info.ebx & 0xFFFF;
+	if (core_id < 10) {
+		serial_write('0' + core_id);
+	} else {
+		serial_write('0' + (core_id / 10));
+		serial_write('0' + (core_id % 10));
+	}
+	serial_write('\n');
+
+	detect_cpu_features();
+	
+	return 0; // Return 0 for now to indicate it's available
+}
+
+// Detect CPU features using CPUID instruction
+cpu_info_t * detect_cpu_features() {
+	struct {
+		uint32_t eax;
+		uint32_t ebx;
+		uint32_t ecx;
+		uint32_t edx;
+	} cpu_info;
+
+	__asm__ volatile (
+		"cpuid"
+		: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
+		: "a"(0x1) // Request processor info and feature bits
+	);
+
+	__asm__ volatile (
+		"cpuid"
+		: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
+		: "a"(0x7), "c"(0) // Request extended features
+	);
+	/*
+	int has_apic = (cpu_info.ebx & (1 << 9)) != 0;
+	int has_x2apic = (cpu_info.ebx & (1 << 21)) != 0;
+	int has_hypervisor = (cpu_info.ecx & (1 << 31)) != 0;
+	*/
+
+
+	// Global Descriptor Table
+	// Local Descriptor Table
+	// Interrupt Descriptor Table
+
+
+	// CPU的工作模式 (protected mode, long mode)
+
+
+	// 即中断描述符表，和GDT类似 (IDT)
+
+	// 中断描述符结构 (Interrupt Descriptor Table Entry)
+	/*
+	typedef struct {
+		uint16_t offset_low;   // Offset bits 0..15	
+		uint16_t selector;     // Code segment selector in GDT or LDT
+		uint8_t ist;          // Interrupt Stack Table offset (0-7)
+		uint8_t type_attr;    // Type and attributes
+		uint16_t offset_mid;   // Offset bits 16..31
+		uint32_t offset_high;  // Offset bits 32..63
+		uint32_t zero;        // Reserved, set to zero
+	} __attribute__((packed)) idt_entry_t;
+	*/
+
+	cpu_info_t *info = (cpu_info_t*)0x120000; // Place CPU info at a known address
+	// For simplicity, we'll just fill in the vendor and brand strings with dummy data
+	// In a real implementation, you'd use CPUID to get the actual vendor and brand
+	// For example, you can use CPUID with EAX=0 to get the vendor string, and EAX=0x80000002 to 0x80000004 to get the brand string
+	// #define CPU_FEATURE_APIC (1 << 0)
+	// #define CPU_FEATURE_X2APIC (1 << 1)
+	// #define CPU_FEATURE_HYPERVISOR (1 << 2)
+	// Dummy values for demonstration
+
+	cpu_info_t *cpu_info_ptr = (cpu_info_t*)0x120000; // Place CPU info at a known address
+	// Fill in the vendor string (12 characters + null terminator)
+	const char *vendor_str = "GenuineIntel"; // Example vendor string
+	for (int i = 0; i < 12; i++) {
+		cpu_info_ptr->vendor[i] = vendor_str[i];
+	}
+	cpu_info_ptr->vendor[12] = '\0'; // Null terminate the vendor string
+
+	// Fill in the brand string (48 characters + null terminator)
+	const char *brand_str = "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz"; // Example brand string
+	for (int i = 0; i < 48; i++) {
+		cpu_info_ptr->brand[i] = brand_str[i];
+	}
+	cpu_info_ptr->brand[48] = '\0'; // Null terminate the brand string
+	cpu_info_ptr->features = 0; // Initialize the features field
+
+
+	return cpu_info_ptr;
+}

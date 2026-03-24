@@ -1,0 +1,63 @@
+#include "util.h"
+
+// I/O port access functions
+void outb(uint16_t port, uint8_t value)
+{
+    __asm__ volatile ("outb %0, %1" : : "a"(value), "Nd"(port));
+}
+
+uint8_t inb(uint16_t port)
+{
+    uint8_t value;
+    __asm__ volatile ("inb %1, %0" : "=a"(value) : "Nd"(port));
+    return value;
+}
+
+void outw(uint16_t port, uint16_t value)
+{
+	__asm__ volatile ("outw %0, %1" : : "a"(value), "Nd"(port));
+}
+
+uint16_t inw(uint16_t port)
+{
+	uint16_t value;
+	__asm__ volatile ("inw %1, %0" : "=a"(value) : "Nd"(port));
+	return value;
+}
+
+void outl(uint16_t port, uint32_t value)
+{
+	__asm__ volatile ("outl %0, %1" : : "a"(value), "Nd"(port));
+}
+
+uint32_t inl(uint16_t port)
+{
+	uint32_t value;
+	__asm__ volatile ("inl %1, %0" : "=a"(value) : "Nd"(port));
+	return value;
+}
+
+// Freestanding runtime helper used by compiler-generated calls.
+void *memset(void *dst, int value, uint64_t count)
+{
+    uint8_t *p = (uint8_t *)dst;
+    uint8_t v = (uint8_t)value;
+
+    for (uint64_t i = 0; i < count; i++) {
+        p[i] = v;
+    }
+
+    return dst;
+}
+
+void *memcpy(void *dst, const void *src, uint64_t count)
+{
+	uint8_t *d = (uint8_t *)dst;
+	const uint8_t *s = (const uint8_t *)src;
+
+	for (uint64_t i = 0; i < count; i++) {
+		d[i] = s[i];
+	}
+
+	return dst;
+}
