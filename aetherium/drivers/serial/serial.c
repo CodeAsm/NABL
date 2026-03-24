@@ -24,6 +24,36 @@ void serial_print(const char* str) {
 	}
 }
 
+void serial_write_string(const char *str) {
+    while (*str) {
+        serial_write(*str++);
+    }
+}
+
+void serial_write_status(const char *label, int is_present)
+{
+	int len = 0;
+	const int column = 44;
+
+	serial_write_string(label);
+
+	while (label[len]) {
+		len++;
+	}
+
+	while (len < column) {
+		serial_write(' ');
+		len++;
+	}
+
+	if (is_present) {
+		serial_write_string("\033[32m[ yes ]\033[0m\n");
+	} else {
+		serial_write_string("\033[31m[ no  ]\033[0m\n");
+	}
+}
+
+
 void print_hex(uint64_t value) {
 	const char* hex_digits = "0123456789ABCDEF";
 	serial_print("0x");

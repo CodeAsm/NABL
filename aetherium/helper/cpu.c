@@ -1,8 +1,18 @@
-// cpu.c - CPU-specific functions and structures
+/*
+ cpu.c - CPU-specific functions and structures
+ Copyright CodeAsm Nico Vijlbrief 2026
+*/
 #include "cpu.h"
 #include "util.h"
 #include "../drivers/serial/serial.h"
 
+/* -----------------------------
+ * getcpu() - Retrieve current CPU/core information
+ * This tries to get the CPU core ID and features.
+ * 
+ * returns 0 if successful, -1 if not available.
+ * -----------------------------
+ */
 int getcpu() 
 {
 	
@@ -33,7 +43,6 @@ int getcpu()
 	return 0; // Return 0 for now to indicate it's available
 }
 
-// Detect CPU features using CPUID instruction
 cpu_info_t * detect_cpu_features() {
 	struct {
 		uint32_t eax;
