@@ -1,3 +1,9 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the QEMU VGA driver: data structures and
+ * prototypes of interface functions among QEMU VGA components.
+ */
+
 #ifndef QEMU_VGA_H
 #define QEMU_VGA_H
 

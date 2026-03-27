@@ -1,3 +1,14 @@
+// SPDX-License-Identifier: MIT
+/*
+ * main.c - Main entry point for the Aetherium Hypervisor
+ *
+ * This file contains the main entry point and initialization functions.
+ *	
+ * Copyright (c) 2026, CodeAsm Nico Vijlbrief
+ * Authors: Nico Vijlbrief <nico.vijlbrief@outlook.com>
+ * 
+ */
+
 #include <stdint.h>
 #include "main.h"
 
@@ -14,25 +25,6 @@ framebuffer_info_t *fb_info = (framebuffer_info_t*)0x110000;
 // Timer (APIC of PIT, maakt niet uit voor nu)
 // Debug output (serial of framebuffer)
 
-/*
-void serial_init()
-{
-    outb(0x3F8 + 1, 0x00);
-}
-
-void serial_write(char c)
-{
-    while ((inb(0x3F8 + 5) & 0x20) == 0);
-    outb(0x3F8, c);
-}
-
-void serial_print(const char* str)
-{
-    while (*str)
-        serial_write(*str++);
-}
-
-*/
 void kernel_main( BootInfo *boot_info)
 {
     serial_init();

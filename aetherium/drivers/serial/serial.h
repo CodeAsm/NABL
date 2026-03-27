@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the serial driver: data structures and
+ * prototypes of interface functions among serial components.
+ */
 #ifndef SERIAL_H
 #define SERIAL_H
 #include <stdint.h>

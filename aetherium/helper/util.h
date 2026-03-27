@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the UTIL helper functions: data structures and
+ * prototypes of interface functions among UTIL components.
+ */
 #ifndef UTIL_H
 #define UTIL_H
 #include <stdint.h>

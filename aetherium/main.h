@@ -1,3 +1,7 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the main kernel entry point.
+ */
 #ifndef MAIN_H
 #define MAIN_H
 #include <stdint.h>

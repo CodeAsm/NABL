@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: MIT
+/*
+ * serial.c - Serial port driver implementation
+ *
+ * This file contains functions for initializing and using the serial port.
+ *	
+ * Copyright (c) 2026, CodeAsm Nico Vijlbrief
+ * Authors: Nico Vijlbrief <nico.vijlbrief@outlook.com>
+ * 
+ */
 #include "serial.h"
 #include "../../helper/util.h"
 

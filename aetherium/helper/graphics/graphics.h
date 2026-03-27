@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the graphics helper functions: data structures and
+ * prototypes of interface functions among graphics components.
+ */
 #ifndef GRAPHICS_H
 #define GRAPHICS_H
 

@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the CPU helper functions: data structures and
+ * prototypes of interface functions among CPU components.
+ */
 #ifndef CPU_H
 #define CPU_H
 #include <stdint.h>

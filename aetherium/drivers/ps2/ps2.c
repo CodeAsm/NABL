@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: MIT
+/*
+ * ps2.c - PS2 keyboard driver implementation
+ *
+ * This file contains functions for reading PS2 keyboard scancodes and converting them to ASCII.
+ *	
+ * Copyright (c) 2026, CodeAsm Nico Vijlbrief
+ * Authors: Nico Vijlbrief <nico.vijlbrief@outlook.com>
+ * 
+ */
 #include "ps2.h"
 #include "../../helper/util.h"
 #include "../../helper/graphics/graphics.h"

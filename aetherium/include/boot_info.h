@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the boot info structure: data structures and
+ * prototypes of interface functions among boot components.
+ */
 #ifndef BOOT_INFO_H
 #define BOOT_INFO_H
 

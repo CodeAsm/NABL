@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the PS2 driver: data structures and
+ * prototypes of interface functions among PS2 components.
+ */
 #ifndef PS2_H
 #define PS2_H
 

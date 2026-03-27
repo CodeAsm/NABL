@@ -1,7 +1,13 @@
+// SPDX-License-Identifier: MIT
 /*
- cpu.c - CPU-specific functions and structures
- Copyright CodeAsm Nico Vijlbrief 2026
-*/
+ * cpu.c - CPU-specific functions and structures
+ *
+ * This file contains functions for retrieving CPU information and detecting features.
+ *	
+ * Copyright (c) 2026, CodeAsm Nico Vijlbrief
+ * Authors: Nico Vijlbrief <nico.vijlbrief@outlook.com>
+ * 
+ */
 #include "cpu.h"
 #include "util.h"
 #include "../drivers/serial/serial.h"

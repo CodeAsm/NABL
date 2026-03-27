@@ -1,3 +1,8 @@
+/* SPDX-License-Identifier: MIT */
+/*
+ * Header file for the PCI subsystem: data structures and prototypes for PCI device enumeration
+ * and access.
+ */
 #ifndef PCI_H
 #define PCI_H
 

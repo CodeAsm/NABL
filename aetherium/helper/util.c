@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: MIT
+/*
+ * util.c - Utility functions for low-level operations
+ *
+ * This file contains general-purpose utility functions.
+ *	
+ * Copyright (c) 2026, CodeAsm Nico Vijlbrief
+ * Authors: Nico Vijlbrief <nico.vijlbrief@outlook.com>
+ * 
+ */
 #include "util.h"
 
 // I/O port access functions

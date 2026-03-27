@@ -1,3 +1,13 @@
+// SPDX-License-Identifier: MIT
+/*
+ * pci.c - PCI bus enumeration and access implementation
+ *
+ * This file contains functions for scanning the PCI bus and accessing PCI configuration space.
+ *	
+ * Copyright (c) 2026, CodeAsm Nico Vijlbrief
+ * Authors: Nico Vijlbrief <nico.vijlbrief@outlook.com>
+ * 
+ */
 #include "pci.h"
 #include "../../helper/util.h"
 #include "../serial/serial.h"
