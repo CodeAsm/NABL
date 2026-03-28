@@ -30,41 +30,41 @@ void kernel_main( BootInfo *boot_info)
     serial_init();
 	// Validate boot magic
 	if (boot_info->loader_magic != 0x4E41424C) { // "NABL" in little-endian
-		serial_write_string("Invalid bootloader magic! Expected 'NABL'.\n");
+		serial_print("Invalid bootloader magic! Expected 'NABL'.\n");
 		return;
 	}
 	
 	if (boot_info->system_table == 0) {
-		serial_write_string("UEFI System Table pointer is null!\n");
+		serial_print("UEFI System Table pointer is null!\n");
 		return;
 	}
 
 	if (boot_info->cmdline == 0) {
-		serial_write_string("Kernel command line pointer is null!\n");
+		serial_print("Kernel command line pointer is null!\n");
 		return;
 	}
 
 	// Check protocol version
 	if (boot_info->version < 1) {
-		serial_write_string("Invalid bootloader version! Expected at least 1.\n");
+		serial_print("Invalid bootloader version! Expected at least 1.\n");
 		return;
 	}
-	serial_write_string("Bootloader magic and version validated successfully.\n");
+	serial_print("Bootloader magic and version validated successfully.\n");
 
 	// Print kernel command line
-	serial_write_string("Kernel command line: ");
+	serial_print("Kernel command line: ");
 	uint16_t *cmdline = boot_info->cmdline;
 	while (*cmdline) {
 		serial_write(*cmdline++);
 	}
-	serial_write_string("\n");	
+	serial_print("\n");	
 
-	serial_write_string("Boot info summary:\n");
+	serial_print("Boot info summary:\n");
 	serial_write_status("Memory map provided by bootloader", boot_info->memory_map != 0);
 	if (boot_info->framebuffer_info) {
-		serial_write_string("Framebuffer info provided by bootloader:\n");
+		serial_print("Framebuffer info provided by bootloader:\n");
 		framebuffer_info_t *fb = (framebuffer_info_t *)boot_info->framebuffer_info;
-		serial_write_string("  Resolution: ");
+		serial_print("  Resolution: ");
 		
 		// Print width
 		uint32_t w = fb->width;
@@ -117,19 +117,19 @@ void kernel_main( BootInfo *boot_info)
     draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_WHITE, COLOR_BLACK);
     draw_string(10, 30, "Initializing...", COLOR_WHITE, COLOR_BLACK);
 	if (cpu_info) {
-		serial_write_string("CPU information retrieved successfully.\n");
-		serial_write_string("CPU Vendor: ");
-		serial_write_string(cpu_info->vendor);
-		serial_write_string("\nCPU Brand: ");
-		serial_write_string(cpu_info->brand);
-		serial_write_string("\nCPU Features: 0x");
+		serial_print("CPU information retrieved successfully.\n");
+		serial_print("CPU Vendor: ");
+		serial_print(cpu_info->vendor);
+		serial_print("\nCPU Brand: ");
+		serial_print(cpu_info->brand);
+		serial_print("\nCPU Features: 0x");
 		char hex_buffer[9];
 		for (int i = 0; i < 8; i++) {
 			hex_buffer[i] = "0123456789ABCDEF"[(cpu_info->features >> (28 - i * 4)) & 0xF];
 		}
 		hex_buffer[8] = '\0';
-		serial_write_string(hex_buffer);
-		serial_write_string("\n");
+		serial_print(hex_buffer);
+		serial_print("\n");
 		
 		draw_string(10, 60, "CPU Information:", COLOR_WHITE, COLOR_BLACK);
 		draw_string(10, 80, "Vendor: ", COLOR_WHITE, COLOR_BLACK);
@@ -140,7 +140,7 @@ void kernel_main( BootInfo *boot_info)
 		draw_string(100, 120, hex_buffer, COLOR_WHITE, COLOR_BLACK);	
 
 	}
-	serial_write_string("Kernel initialization complete. Halting.\n");
+	serial_print("Kernel initialization complete. Halting.\n");
 	while (1) {
 		__asm__ volatile ("hlt");		
 }

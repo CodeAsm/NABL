@@ -74,6 +74,7 @@ uint32_t get_bar0(uint8_t bus, uint8_t slot)
  * @param ctx A pointer to a context structure that will be passed to the callback function.
  * @return 1 if the callback signaled to stop scanning, 0 if scanning completed without the callback stopping it.
  *
+ */
 int pci_scan_devices(pci_scan_callback_t cb, void *ctx)
 {
     for (uint16_t bus = 0; bus < 256; bus++) {

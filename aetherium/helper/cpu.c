@@ -12,13 +12,18 @@
 #include "util.h"
 #include "../drivers/serial/serial.h"
 
-/* -----------------------------
- * getcpu() - Retrieve current CPU/core information
- * This tries to get the CPU core ID and features.
- * 
- * returns pointer to cpu_info_t struct with vendor and brand strings.
- * -----------------------------
- */
+//TODO, features detectie structure is weird, why and determine maybe substructure.
+/** @brief Retrieve CPU information and features.
+ * This function uses the CPUID instruction to get the CPU vendor string, brand string, and feature bits. It fills a cpu_info_t structure with this information and returns a pointer to it.
+ * @return A pointer to a cpu_info_t structure containing the CPU information and features.
+ *
+ * @code{.c}
+ * cpu_info_t *cpu_info = getcpu();
+ * printf("CPU Vendor: %s\n", cpu_info->vendor);
+ * printf("CPU Brand: %s\n", cpu_info->brand);
+ * printf("CPU Features: 0x%X\n", cpu_info->features);
+ * @endcode
+*/
 cpu_info_t* getcpu() 
 {
 	struct {
@@ -102,6 +107,12 @@ cpu_info_t* getcpu()
 	return cpu_info_ptr;
 }
 
+//TODO either seperate or combine with getcpu 
+/** @brief Detect CPU features and fill a cpu_info_t structure.
+ * This function is a placeholder for more detailed feature detection logic. It currently fills the cpu_info_t structure with dummy vendor and brand strings, and initializes the features field to 0. In a real implementation, you would use CPUID to detect specific features and set the corresponding bits in the features field.
+ * @return A pointer to a cpu_info_t structure containing the detected CPU information and features.
+ *
+*/
 cpu_info_t * detect_cpu_features() {
 	struct {
 		uint32_t eax;

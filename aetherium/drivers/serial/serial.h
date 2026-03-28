@@ -17,7 +17,6 @@
 void serial_init(void);
 void serial_write(char c);
 void serial_print(const char* str);
-void serial_write_string(const char *str);
 void serial_write_status(const char *label, int is_present);
 void print_hex(uint64_t value);
 void print_wide_string(uint16_t *wstr);

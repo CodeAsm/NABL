@@ -11,6 +11,9 @@
 #include "serial.h"
 #include "../../helper/util.h"
 
+/** @brief Initialize the serial port.
+ * This function initializes the COM1 serial port with a baud rate of 115200, 8 data bits, no parity, and 1 stop bit.
+ */
 void serial_init(void) {
 	// Initialize COM1 (115200 baud, 8N1)
     outb(COM1 + 1, 0x00); // Disable all interrupts
@@ -22,30 +25,37 @@ void serial_init(void) {
     outb(COM1 + 4, 0x0B); // IRQs enabled, RTS/DSR set
 }
 
+/** @brief Write a single character to the serial port.
+ * This function waits for the transmit buffer to be empty before writing the character to the COM1 data port.
+ * @param c The character to write to the serial port.
+ */
 void serial_write(char c) {
 	// Wait for the transmit buffer to be empty
 	while ((inb(COM1 + 5) & 0x20) == 0);
 	outb(COM1, c);
 }
 
-void serial_print(const char* str) {
+/** @brief Write a null-terminated string to the serial port.
+ * This function iterates through each character in the string and writes it to the serial port using serial_write.
+ * @param str The null-terminated string to write to the serial port.
+ */
+void serial_print(const char *str) {
 	while (*str) {
 		serial_write(*str++);
 	}
 }
 
-void serial_write_string(const char *str) {
-    while (*str) {
-        serial_write(*str++);
-    }
-}
-
+/** @brief Write a status message to the serial port with a label and a yes/no indicator.
+ * This function prints the provided label, pads it to a fixed column width, and then prints "[ yes ]" in green if is_present is true, or "[ no ]" in red if is_present is false.
+ * @param label The label describing the status being reported.
+ * @param is_present A boolean value indicating whether the status is present (true) or not (false).
+ */
 void serial_write_status(const char *label, int is_present)
 {
 	int len = 0;
 	const int column = 44;
 
-	serial_write_string(label);
+	serial_print(label);
 
 	while (label[len]) {
 		len++;
@@ -57,13 +67,16 @@ void serial_write_status(const char *label, int is_present)
 	}
 
 	if (is_present) {
-		serial_write_string("\033[32m[ yes ]\033[0m\n");
+		serial_print("\033[32m[ yes ]\033[0m\n");
 	} else {
-		serial_write_string("\033[31m[ no  ]\033[0m\n");
+		serial_print("\033[31m[ no  ]\033[0m\n");
 	}
 }
 
-
+/** @brief Print a 64-bit value in hexadecimal format to the serial port.
+ * This function converts the given 64-bit value to a hexadecimal string and prints it to the serial port, prefixed with "0x".
+ * @param value The 64-bit value to print in hexadecimal format.
+ */
 void print_hex(uint64_t value) {
 	const char* hex_digits = "0123456789ABCDEF";
 	serial_print("0x");
@@ -72,7 +85,10 @@ void print_hex(uint64_t value) {
 	}
 }
 
-// Convert wide char to ASCII (simple conversion)
+/** @brief Print a wide string to the serial port.
+ * This function converts each wide character in the string to its ASCII equivalent and prints it to the serial port.
+ * @param wstr The wide string to print to the serial port.
+ */
 void print_wide_string(uint16_t *wstr) {
 	if (!wstr) {
 		serial_print("<null>");
