@@ -141,22 +141,22 @@ void kernel_main( BootInfo *boot_info)
 
 	}
 	serial_print("Kernel initialization complete. Halting.\n");
-	while (1) {
-		__asm__ volatile ("hlt");		
-}
-
+	return; // haha, just halt right after this.
 }
 
 /*
-	 * Kernel entry point called by the bootloader.
-	 * This function is placed in a special section to ensure it's at the correct address.
-*/
+ * @brief The kernel entry point called by the bootloader.
+ * This function is marked with the .text.start section attribute
+ * to ensure it is placed at the correct location in the binary for the bootloader to jump to.
+ * @param boot_info A pointer to the BootInfo structure provided by the bootloader.
+ * @note This function does not return. After calling kernel_main, it enters an infinite loop that halts the CPU.
+ */
 __attribute__((section(".text.start")))
 void kernel_entry(BootInfo *boot_info)
 {
     kernel_main(boot_info);
 
-    for (;;) {
-        __asm__ volatile ("hlt");
+    while (1) {
+        halt();
     }
 }

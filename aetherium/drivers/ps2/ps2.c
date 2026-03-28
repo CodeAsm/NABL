@@ -98,7 +98,7 @@ void keyboard_type_demo(void)
         serial_write(c);
 
         // Halt CPU but maintain interrupts for keyboard input
-        asm volatile("hlt");
+        halt();
     }
 }
 

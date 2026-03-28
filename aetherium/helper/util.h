@@ -19,6 +19,8 @@ uint32_t inl(uint16_t port);
 void *memset(void *dst, int value, uint64_t count);
 void *memcpy(void *dst, const void *src, uint64_t count);
 
+void halt(void);
+
 // Framebuffer info passed from bootloader
 typedef struct {
     uint32_t *base;

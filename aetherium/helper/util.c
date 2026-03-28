@@ -71,3 +71,12 @@ void *memcpy(void *dst, const void *src, uint64_t count)
 
 	return dst;
 }
+
+/** @brief Halt the CPU by executing the HLT instruction.
+ * This function puts the CPU into a halted state until the next external interrupt is received.
+ * @note This function does not return and should be used when the system needs to be stopped
+ */
+void halt()
+{
+	__asm__ volatile ("hlt");
+}
