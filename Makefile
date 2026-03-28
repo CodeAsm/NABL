@@ -8,6 +8,7 @@ DD = dd
 MKFS = mkfs.vfat
 MCOPY = mcopy
 QEMU = qemu-system-x86_64
+QEMU_CPU ?= host
 
 # Paths
 SRC_DIR = src
@@ -90,6 +91,7 @@ test-$(1): disk-$(1)
 	@echo "Running test $(2)..."
 	$(QEMU) \
 		-bios $(OVMF) \
+		-cpu $(QEMU_CPU) -enable-kvm \
 		-drive format=raw,file=$(BUILD_DIR)/disk-$(1).img \
 		-serial stdio 
 endef
@@ -115,6 +117,7 @@ run-aetherium: aetherium-disk
 	@echo "Running aetherium..."
 	$(QEMU) \
 		-bios $(OVMF) \
+		-cpu $(QEMU_CPU) -enable-kvm \
 		-drive format=raw,file=$(AETHERIUM_DISK) \
 		-serial stdio
 

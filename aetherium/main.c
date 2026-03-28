@@ -109,17 +109,13 @@ void kernel_main( BootInfo *boot_info)
 	serial_write_status("ACPI table provided by bootloader", boot_info->acpi_table != 0);
 	serial_write_status("UEFI System Table available", boot_info->system_table != 0);
 
-	if (getcpu()) {
-		serial_write_string("getcpu syscall is available.\n");
-	}
+	cpu_info_t *cpu_info = getcpu();
 
 	//TODO Ugly direct draw... need specific libs for this
     fill_screen(COLOR_BLACK);
     // Draw text using the font
     draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_WHITE, COLOR_BLACK);
     draw_string(10, 30, "Initializing...", COLOR_WHITE, COLOR_BLACK);
-
-	cpu_info_t *cpu_info = detect_cpu_features();
 	if (cpu_info) {
 		serial_write_string("CPU information retrieved successfully.\n");
 		serial_write_string("CPU Vendor: ");

@@ -14,6 +14,6 @@ typedef struct {
 } cpu_info_t;
 
 // CPU-specific functions and structures
-int getcpu();
+cpu_info_t* getcpu();
 cpu_info_t *  detect_cpu_features();
 #endif // CPU_H	

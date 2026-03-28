@@ -16,37 +16,90 @@
  * getcpu() - Retrieve current CPU/core information
  * This tries to get the CPU core ID and features.
  * 
- * returns 0 if successful, -1 if not available.
+ * returns pointer to cpu_info_t struct with vendor and brand strings.
  * -----------------------------
  */
-int getcpu() 
+cpu_info_t* getcpu() 
 {
-	
 	struct {
 		uint32_t eax;
 		uint32_t ebx;
 		uint32_t ecx;
 		uint32_t edx;
 	} cpu_info;
+	
+	cpu_info_t *cpu_info_ptr = (cpu_info_t*)0x120000; // Place CPU info at a known address
+	
+	// Get vendor string (CPUID leaf 0)
 	__asm__ volatile (
 		"cpuid"
 		: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
-		: "a"(0xB), "c"(0)
+		: "a"(0)
 	);
-
-	serial_print("CPU Core ID: ");
-	uint32_t core_id = cpu_info.ebx & 0xFFFF;
-	if (core_id < 10) {
-		serial_write('0' + core_id);
-	} else {
-		serial_write('0' + (core_id / 10));
-		serial_write('0' + (core_id % 10));
-	}
-	serial_write('\n');
-
-	detect_cpu_features();
 	
-	return 0; // Return 0 for now to indicate it's available
+	char vendor[13] = {0};
+	vendor[0] = (cpu_info.ebx) & 0xFF;
+	vendor[1] = (cpu_info.ebx >> 8) & 0xFF;
+	vendor[2] = (cpu_info.ebx >> 16) & 0xFF;
+	vendor[3] = (cpu_info.ebx >> 24) & 0xFF;
+	vendor[4] = (cpu_info.edx) & 0xFF;
+	vendor[5] = (cpu_info.edx >> 8) & 0xFF;
+	vendor[6] = (cpu_info.edx >> 16) & 0xFF;
+	vendor[7] = (cpu_info.edx >> 24) & 0xFF;
+	vendor[8] = (cpu_info.ecx) & 0xFF;
+	vendor[9] = (cpu_info.ecx >> 8) & 0xFF;
+	vendor[10] = (cpu_info.ecx >> 16) & 0xFF;
+	vendor[11] = (cpu_info.ecx >> 24) & 0xFF;
+	vendor[12] = '\0';
+	
+	// Copy vendor to struct
+	for (int i = 0; i < 13; i++) {
+		cpu_info_ptr->vendor[i] = vendor[i];
+	}
+	
+	serial_print("CPU Vendor: ");
+	serial_print(vendor);
+	serial_write('\n');
+	
+	// Get brand string (CPUID leaves 0x80000002, 0x80000003, 0x80000004)
+	char brand[49] = {0};
+	int idx = 0;
+	
+	for (uint32_t leaf = 0x80000002; leaf <= 0x80000004 && idx < 48; leaf++) {
+		__asm__ volatile (
+			"cpuid"
+			: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
+			: "a"(leaf)
+		);
+		
+		// Each register holds 4 bytes
+		for (int i = 0; i < 4 && idx < 48; i++) {
+			brand[idx++] = (cpu_info.eax >> (i * 8)) & 0xFF;
+		}
+		for (int i = 0; i < 4 && idx < 48; i++) {
+			brand[idx++] = (cpu_info.ebx >> (i * 8)) & 0xFF;
+		}
+		for (int i = 0; i < 4 && idx < 48; i++) {
+			brand[idx++] = (cpu_info.ecx >> (i * 8)) & 0xFF;
+		}
+		for (int i = 0; i < 4 && idx < 48; i++) {
+			brand[idx++] = (cpu_info.edx >> (i * 8)) & 0xFF;
+		}
+	}
+	brand[48] = '\0';
+	
+	// Copy brand to struct
+	for (int i = 0; i < 49; i++) {
+		cpu_info_ptr->brand[i] = brand[i];
+	}
+	
+	serial_print("CPU Brand: ");
+	serial_print(brand);
+	serial_write('\n');
+	
+	cpu_info_ptr->features = 0; // Initialize the features field
+	
+	return cpu_info_ptr;
 }
 
 cpu_info_t * detect_cpu_features() {
