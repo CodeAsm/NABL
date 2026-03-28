@@ -85,11 +85,11 @@ uint16_t vbe_read(uint16_t index)
  */
 void bochs_set_mode(uint16_t width, uint16_t height, uint16_t bpp)
 {
-    serial_print("Setting Bochs VBE mode: ");
+    serial_print("Setting Bochs VBE mode: width=x");
     print_hex(width);
-    serial_print("x");
+    serial_print(" height=x");
     print_hex(height);
-    serial_print("x");
+    serial_print(" bpp=x");
     print_hex(bpp);
     serial_print("\r\n");
     
@@ -109,11 +109,11 @@ void bochs_set_mode(uint16_t width, uint16_t height, uint16_t bpp)
     uint16_t check_yres = vbe_read(VBE_DISPI_INDEX_YRES);
     uint16_t check_bpp = vbe_read(VBE_DISPI_INDEX_BPP);
     
-    serial_print("VBE mode set confirmed: ");
+    serial_print("VBE mode set confirmed: xRes=");
     print_hex(check_xres);
-    serial_print("x");
+    serial_print(" yRes=");
     print_hex(check_yres);
-    serial_print("x");
+    serial_print(" bpp=x");
     print_hex(check_bpp);
     serial_print("\r\n");
 }

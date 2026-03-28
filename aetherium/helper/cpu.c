@@ -103,6 +103,43 @@ cpu_info_t* getcpu()
 	serial_write('\n');
 	
 	cpu_info_ptr->features = 0; // Initialize the features field
+
+	// TODO: Detect features using CPUID leaf 1 and 7, and set bits in cpu_info_ptr->features accordingly.
+
+	// Get vendor string (CPUID leaf 1 and 7 for features)
+	__asm__ volatile (
+		"cpuid"
+		: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
+		: "a"(1)	// Processor Info and Feature Bits
+	);
+
+	cpu_info_ptr->features = 0;
+	// Example: Check for APIC (bit 9 of EBX in leaf 1)
+	if (cpu_info.ebx & (1 << 9)) {
+		cpu_info_ptr->features |= (1 << 0); // Set bit 0 for APIC
+	}
+	// Check for x2APIC (bit 21 of EBX in leaf 1)
+	if (cpu_info.ebx & (1 << 21)) {
+		cpu_info_ptr->features |= (1 << 1); // Set bit 1 for x2APIC
+	}
+	// Check for Hypervisor (bit 31 of ECX in leaf 1)
+	if (cpu_info.ecx & (1 << 31)) {
+		cpu_info_ptr->features |= (1 << 2); // Set bit 2 for Hypervisor
+	}	
+	
+	__asm__ volatile (
+		"cpuid"
+		: "=a"(cpu_info.eax), "=b"(cpu_info.ebx), "=c"(cpu_info.ecx), "=d"(cpu_info.edx)
+		: "a"(7), "c"(0) // Extended Features
+	);
+	// Check for SGX (bit 2 of EBX in leaf 7)
+	if (cpu_info.ebx & (1 << 2)) {
+		cpu_info_ptr->features |= (1 << 3); // Set bit 3
+	}
+	// Check for VMX (bit 5 of ECX in leaf 1)
+	if (cpu_info.ecx & (1 << 5)) {
+		cpu_info_ptr->features |= (1 << 4); // Set bit 4
+	}	
 	
 	return cpu_info_ptr;
 }

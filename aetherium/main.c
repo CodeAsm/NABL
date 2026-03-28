@@ -133,11 +133,11 @@ void kernel_main( BootInfo *boot_info)
 		
 		draw_string(10, 60, "CPU Information:", COLOR_WHITE, COLOR_BLACK);
 		draw_string(10, 80, "Vendor: ", COLOR_WHITE, COLOR_BLACK);
-		draw_string(80, 80, cpu_info->vendor, COLOR_WHITE, COLOR_BLACK);
+		draw_string(200, 80, cpu_info->vendor, COLOR_WHITE, COLOR_BLACK);
 		draw_string(10, 100, "Brand: ", COLOR_WHITE, COLOR_BLACK);
-		draw_string(80, 100, cpu_info->brand, COLOR_WHITE, COLOR_BLACK);
-		draw_string(10, 120, "Features: ", COLOR_WHITE, COLOR_BLACK);
-		draw_string(100, 120, hex_buffer, COLOR_WHITE, COLOR_BLACK);	
+		draw_string(200, 100, cpu_info->brand, COLOR_WHITE, COLOR_BLACK);
+		draw_string(10, 120, "Features: 0x", COLOR_WHITE, COLOR_BLACK);
+		draw_string(200, 120, hex_buffer, COLOR_WHITE, COLOR_BLACK);
 
 	}
 	serial_print("Kernel initialization complete. Halting.\n");

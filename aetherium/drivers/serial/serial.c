@@ -15,6 +15,7 @@
  * This function initializes the COM1 serial port with a baud rate of 115200, 8 data bits, no parity, and 1 stop bit.
  */
 void serial_init(void) {
+	//TODO: Make COM port configurable
 	// Initialize COM1 (115200 baud, 8N1)
     outb(COM1 + 1, 0x00); // Disable all interrupts
     outb(COM1 + 3, 0x80); // Enable DLAB (set baud rate divisor)
@@ -74,14 +75,31 @@ void serial_write_status(const char *label, int is_present)
 }
 
 /** @brief Print a 64-bit value in hexadecimal format to the serial port.
- * This function converts the given 64-bit value to a hexadecimal string and prints it to the serial port, prefixed with "0x".
+ * This function omits leading zero bytes to keep output short, but prints "0x00"
+ * when the value is zero.
  * @param value The 64-bit value to print in hexadecimal format.
  */
 void print_hex(uint64_t value) {
-	const char* hex_digits = "0123456789ABCDEF";
+	const char *hex_digits = "0123456789ABCDEF";
+	int started = 0;
+
 	serial_print("0x");
-	for (int i = 60; i >= 0; i -= 4) {
-		serial_write(hex_digits[(value >> i) & 0xF]);
+
+	if (value == 0) {
+		serial_print("00");
+		return;
+	}
+
+	for (int i = 56; i >= 0; i -= 8) {
+		uint8_t byte = (uint8_t)((value >> i) & 0xFF);
+
+		if (!started && byte == 0) {
+			continue;
+		}
+
+		started = 1;
+		serial_write(hex_digits[(byte >> 4) & 0x0F]);
+		serial_write(hex_digits[byte & 0x0F]);
 	}
 }
 

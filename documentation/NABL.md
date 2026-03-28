@@ -447,7 +447,7 @@ Debug output includes:
    - Find RSDP in configuration tables
    - Pass to kernel for hardware discovery
 
-5. **Multiboot2 Compatibility**
+5. **Multiboot2 Compatibility** (planned, not obviously right now)
    - Support Multiboot2 protocol
    - Allow booting existing kernels
 

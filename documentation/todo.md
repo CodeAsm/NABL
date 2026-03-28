@@ -1,6 +1,11 @@
 # Todo
 
 ## How I would structure your project
+Phase 0 - Bootloader does:
+Minimal CPU/setup to load kernel and enter long mode
+UEFI data collection and handoff (GOP framebuffer info, memory map, ACPI RSDP)
+ExitBootServices + watchdog disable
+Jump to kernel entry in a clean, documented state
 
 Phase 1 – Stabilize native foundation
 
