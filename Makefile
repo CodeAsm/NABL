@@ -8,7 +8,7 @@ DD = dd
 MKFS = mkfs.vfat
 MCOPY = mcopy
 QEMU = qemu-system-x86_64
-QEMU_CPU ?= host
+QEMU_CPU = host
 
 # Paths
 SRC_DIR = src
