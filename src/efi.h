@@ -33,8 +33,8 @@ typedef struct {
 /* EFI Status Codes */
 #define EFI_SUCCESS                 0
 #define EFI_INVALID_PARAMETER       ((EFI_STATUS)0x8000000000000002)
-#define EFI_BUFFER_TOO_SMALL        ((EFI_STATUS)5)
-#define EFI_NOT_FOUND               ((EFI_STATUS)14)
+#define EFI_BUFFER_TOO_SMALL        ((EFI_STATUS)0x8000000000000005)
+#define EFI_NOT_FOUND               ((EFI_STATUS)0x800000000000000E)
 
 #define EFI_FILE_MODE_READ 0x0000000000000001ULL
 

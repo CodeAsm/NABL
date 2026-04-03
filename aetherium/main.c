@@ -11,8 +11,9 @@
 
 #include <stdint.h>
 #include "main.h"
+#include "helper/paging.h"
 
-framebuffer_info_t *fb_info = (framebuffer_info_t*)0x110000;
+framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 
 // Aetherium Hypervisor Kernel - Main Entry Point
 
@@ -25,20 +26,21 @@ framebuffer_info_t *fb_info = (framebuffer_info_t*)0x110000;
 // Timer (APIC of PIT, maakt niet uit voor nu)
 // Debug output (serial of framebuffer)
 
+/*
+ * @brief The main entry point for the Aetherium Hypervisor kernel.
+ * @param boot_info A pointer to the BootInfo structure provided by the bootloader.
+ */
 void kernel_main( BootInfo *boot_info)
 {
     serial_init();
+    serial_print("Kernel_main entered\n");
+
 	// Validate boot magic
 	if (boot_info->loader_magic != 0x4E41424C) { // "NABL" in little-endian
 		serial_print("Invalid bootloader magic! Expected 'NABL'.\n");
 		return;
 	}
 	
-	if (boot_info->system_table == 0) {
-		serial_print("UEFI System Table pointer is null!\n");
-		return;
-	}
-
 	if (boot_info->cmdline == 0) {
 		serial_print("Kernel command line pointer is null!\n");
 		return;
@@ -49,7 +51,21 @@ void kernel_main( BootInfo *boot_info)
 		serial_print("Invalid bootloader version! Expected at least 1.\n");
 		return;
 	}
-	serial_print("Bootloader magic and version validated successfully.\n");
+    
+    // Initialize basic paging
+    init_paging();
+    
+    // Map framebuffer if available
+    if (boot_info->framebuffer_info) {
+        map_framebuffer((FramebufferInfo *)boot_info->framebuffer_info);
+    }
+    
+    enable_paging();serial_print("Bootloader magic and version validated successfully.\n");
+    
+    // Set framebuffer info from BootInfo
+    if (boot_info->framebuffer_info) {
+        fb_info = (framebuffer_info_t *)boot_info->framebuffer_info;
+    }
 
 	// Print kernel command line
 	serial_print("Kernel command line: ");
@@ -106,41 +122,27 @@ void kernel_main( BootInfo *boot_info)
 		serial_write_status("Framebuffer setup via video driver", 1);
 	
 	}
-	serial_write_status("ACPI table provided by bootloader", boot_info->acpi_table != 0);
-	serial_write_status("UEFI System Table available", boot_info->system_table != 0);
+	serial_write_status("ACPI RSDP provided by bootloader", boot_info->acpi_rsdp != 0);
+	serial_write_status("Memory map provided by bootloader", boot_info->memory_map != 0 && boot_info->memory_map_count > 0);
+	serial_write_status("UEFI System Table available", boot_info->uefi_system_table != 0);
 
-	cpu_info_t *cpu_info = getcpu();
-
-	//TODO Ugly direct draw... need specific libs for this
-    fill_screen(COLOR_BLACK);
-    // Draw text using the font
-    draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_WHITE, COLOR_BLACK);
-    draw_string(10, 30, "Initializing...", COLOR_WHITE, COLOR_BLACK);
-	if (cpu_info) {
-		serial_print("CPU information retrieved successfully.\n");
-		serial_print("CPU Vendor: ");
-		serial_print(cpu_info->vendor);
-		serial_print("\nCPU Brand: ");
-		serial_print(cpu_info->brand);
-		serial_print("\nCPU Features: 0x");
-		char hex_buffer[9];
-		for (int i = 0; i < 8; i++) {
-			hex_buffer[i] = "0123456789ABCDEF"[(cpu_info->features >> (28 - i * 4)) & 0xF];
-		}
-		hex_buffer[8] = '\0';
-		serial_print(hex_buffer);
-		serial_print("\n");
-		
-		draw_string(10, 60, "CPU Information:", COLOR_WHITE, COLOR_BLACK);
-		draw_string(10, 80, "Vendor: ", COLOR_WHITE, COLOR_BLACK);
-		draw_string(200, 80, cpu_info->vendor, COLOR_WHITE, COLOR_BLACK);
-		draw_string(10, 100, "Brand: ", COLOR_WHITE, COLOR_BLACK);
-		draw_string(200, 100, cpu_info->brand, COLOR_WHITE, COLOR_BLACK);
-		draw_string(10, 120, "Features: 0x", COLOR_WHITE, COLOR_BLACK);
-		draw_string(200, 120, hex_buffer, COLOR_WHITE, COLOR_BLACK);
-
+	// Print memory map info if available
+	if (boot_info->memory_map && boot_info->memory_map_count > 0) {
+		serial_print("Memory map contains ");
+		// Simple number printing for count
+		uint64_t count = boot_info->memory_map_count;
+		if (count >= 100) serial_write('0' + count / 100);
+		if (count >= 10) serial_write('0' + (count / 10) % 10);
+		serial_write('0' + count % 10);
+		serial_print(" entries\n");
 	}
+
+	//TODO: enter debug
+	monitor_init();
+	monitor_enter_debugger();
+
 	serial_print("Kernel initialization complete. Halting.\n");
+	
 	return; // haha, just halt right after this.
 }
 

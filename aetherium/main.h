@@ -12,6 +12,8 @@
 #include "drivers/pci/video/qemuvga.h"
 #include "helper/graphics/graphics.h"
 #include "drivers/ps2/ps2.h"
+#include "monitor/monitor.h"
+
 // Kernel entry point
 void kernel_main(BootInfo *boot_info);
 #endif // MAIN_H

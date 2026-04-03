@@ -15,7 +15,10 @@
 #include "../../drivers/pci/pci.h"
 #include "../../drivers/pci/video/qemuvga.h"
 
-// PS2 keyboard reading
+/*
+ * @brief Reads a scancode from the PS2 keyboard.
+ * @return The scancode read from the keyboard.
+ */
 uint8_t ps2_read_scancode(void)
 {
     const uint16_t PS2_STATUS_PORT = 0x64;
@@ -27,7 +30,11 @@ uint8_t ps2_read_scancode(void)
     return inb(PS2_DATA_PORT);
 }
 
-// Simple PS2 scancode to ASCII conversion (US layout, unshifted)
+/*
+ * @brief Converts a PS2 keyboard scancode to its ASCII equivalent.
+ * @param scancode The PS2 scancode to convert.
+ * @return The ASCII character corresponding to the scancode, or 0 if unmapped.
+ */
 char ps2_scancode_to_ascii(uint8_t scancode)
 {
     // Basic US keyboard layout (non-shift)
@@ -49,7 +56,10 @@ char ps2_scancode_to_ascii(uint8_t scancode)
     return 0;
 }
 
-// On-screen keyboard demo: read and display typed characters
+/*
+ * @brief A simple demo function that reads PS2 keyboard input and displays it on the screen.
+ * This is called from the monitor's debugger entry point to allow testing keyboard input.
+ */
 void keyboard_type_demo(void)
 {
     const uint32_t char_w = 16;
@@ -76,7 +86,7 @@ void keyboard_type_demo(void)
         }
 
         // Draw character
-        draw_char(cursor_x, cursor_y, c, COLOR_WHITE, COLOR_DARK_PURPLE);
+        draw_char(cursor_x, cursor_y, c, COLOR_WHITE, COLOR_BLACK);
         cursor_x += char_w;
 
         // Check if we've gone past the right edge
@@ -88,8 +98,8 @@ void keyboard_type_demo(void)
         // Check if we've gone past the bottom edge
         if (cursor_y >= fb_info->height - char_h) {
             // Clear screen and restart from top
-            fill_screen(COLOR_BLUE);
-            draw_string(10, 10, "Input Test", COLOR_WHITE, COLOR_BLACK);
+            fill_screen(COLOR_BLACK);
+			// draw_string(10, 10, "Input Test", COLOR_WHITE, COLOR_BLACK);
             cursor_x = 10;
             cursor_y = 50;
         }
@@ -102,6 +112,11 @@ void keyboard_type_demo(void)
     }
 }
 
+/*	
+ * @brief Scans for a keyboard device on the PS2 or USB bus and initializes it if found.
+ * This is called from the monitor's debugger entry point to allow testing keyboard input.
+ * @return 1 if a keyboard was found and initialized, 0 otherwise.
+ */
 int find_keyboard(void)
 {
 	 serial_print("Scanning PS2/i2c or USB bus for keyboard device...\r\n");

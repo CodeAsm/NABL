@@ -1,0 +1,18 @@
+#ifndef MONITOR_H
+#define MONITOR_H
+
+#include "include/boot_info.h"
+#include "helper/util.h"
+#include "helper/cpu.h"
+#include "drivers/serial/serial.h"
+#include "drivers/ps2/ps2.h"
+#include "drivers/pci/video/qemuvga.h"
+#include "helper/graphics/graphics.h"
+
+void monitor_init(void);
+void monitor_print_cpu_info(void);
+void monitor_print_memory_usage(void);
+void monitor_enter_debugger(void);
+void monitor_enter_terminal(void);
+
+#endif // MONITOR_H
