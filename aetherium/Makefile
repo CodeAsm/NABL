@@ -22,6 +22,7 @@ CONFIG_FILE = $(BUILD_DIR)/config.cfg
 
 # Compiler flags
 CFLAGS = -target x86_64-elf \
+		 -g -O0 \
          -ffreestanding \
          -fno-stack-protector \
          -fno-stack-check \

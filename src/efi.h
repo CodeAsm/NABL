@@ -477,13 +477,23 @@ struct _EFI_SYSTEM_TABLE {
 /* ========================================================= */
 /* Loaded Image Protocol                                     */
 /* ========================================================= */
-
+// https://gitlab.com/bztsrc/posix-uefi/-/blob/master/uefi/uefi.h?ref_type=heads
 typedef struct {
     uint32_t Revision;
     EFI_HANDLE ParentHandle;
     EFI_SYSTEM_TABLE *SystemTable;
     EFI_HANDLE DeviceHandle;
-} EFI_LOADED_IMAGE_PROTOCOL;
+	void *FilePath;
+	void *Reserved;
+	uint32_t LoadOptionsSize;
+	void *LoadOptions;
+    void *ImageBase;	// Needed for GDB to find the image in memory
+	uint64_t ImageSize;
+	EFI_MEMORY_TYPE ImageCodeType;
+	EFI_MEMORY_TYPE ImageDataType;
+    EFI_IMAGE_UNLOAD Unload;
+} EFI_LOADED_IMAGE_PROTOCOL;	
+
 
 /* ========================================================= */
 /* Simple File System                                        */

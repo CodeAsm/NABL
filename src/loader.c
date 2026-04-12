@@ -25,6 +25,7 @@ typedef struct {
     CHAR16 kernel_args[MAX_KERNEL_ARGS];
     int has_config;
     int exit_uefi;
+    int debug; 
 
 } BootOptions;
 
@@ -264,6 +265,14 @@ static void parse_config(
 								options->exit_uefi = 0;
 								SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  exit-uefi = false\r\n");
 							} 
+						} else if (strcmp16(key, L"bootloader-debug") == 0) {
+						if (strcmp16(value, L"true") == 0 || strcmp16(value, L"1") == 0) {
+							options->debug = 1;
+							SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  bootloader-debug = true\r\n");
+						} else {
+							options->debug = 0;
+							SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  bootloader-debug = false\r\n");
+						}
 					} else {
 						SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  Invalid config line (no '='): ");
 						SystemTable->ConOut->OutputString(SystemTable->ConOut, line);
@@ -797,6 +806,27 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
     /* 4. Load configuration file if it exists */
     load_config(SystemTable, Root, LoadedImage, &options);
+
+	/* 4.2 CHeck for debug*/
+	if (options.debug) {
+		SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n[NABL DEBUG MODE]\r\n");
+
+		// Print ~ImageBase~ Kernel load addr (critical for GDB)
+		print_uint64(SystemTable, L"Kernel load addr: ", KERNEL_LOAD_ADDR);
+		// Nah the next one doesnt work with my current efi header.
+		//print_uint64(SystemTable, L"ImageBase: ", (uint64_t)LoadedImage->ImageBase);
+
+		// Print efi_main address (helps sanity-check offsets)
+		print_uint64(SystemTable, L"efi_main addr: ", (uint64_t)&efi_main);
+
+		//osdevwiki: https://wiki.osdev.org/Debugging_UEFI_applications_with_GDB#Sample_application_using_POSIX_UEFI_library
+
+		// Write image base and marker for GDB
+		volatile uint64_t *marker_ptr = (uint64_t *)0x10000;
+		volatile uint64_t *image_base_ptr = (uint64_t *)0x10008;
+		*image_base_ptr = (uint64_t)LoadedImage->ImageBase;  // Store ImageBase
+		*marker_ptr = 0xDEADBEEF;   // Set marker
+	}
 
     SystemTable->ConOut->OutputString(
         SystemTable->ConOut,

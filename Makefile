@@ -20,7 +20,9 @@ BOOT_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo
 
 # Compiler Flags for x86_64 UEFI
 CFLAGS = -target x86_64-unknown-windows \
-         -ffreestanding \
+		 -g -O0 \
+		 -gdwarf \
+		 -ffreestanding \
          -fno-stack-protector \
          -fno-stack-check \
          -mno-stack-arg-probe \
@@ -35,11 +37,14 @@ LDFLAGS = -flavor link \
           -entry:efi_main \
           -dll \
           -nodefaultlib
+# Add debug info to linker output for GDB
+LDFLAGS += -debug:dwarf
 
 # Bootloader files
 LOADER_SRC = $(SRC_DIR)/loader.c
 LOADER_OBJ = $(BUILD_DIR)/loader.o
 BOOTX64_EFI = $(BUILD_DIR)/BOOTX64.EFI
+BOOTX64_DEBUG = $(BUILD_DIR)/BOOTX64.debug
 
 # Auto-discovered tests from tests/*/
 TEST_DIRS = $(sort $(patsubst %/,%,$(wildcard $(TESTS_DIR)/*/)))
@@ -61,7 +66,7 @@ AETHERIUM_DISK = $(BUILD_DIR)/disk-aetherium.img
 # Targets
 .PHONY: all clean run test aetherium run-aetherium $(KERNEL_TARGETS) $(DISK_TARGETS) $(TEST_TARGETS)
 
-all: $(BOOTX64_EFI) $(KERNEL_TARGETS) $(DISK_TARGETS)
+all: $(BOOTX64_DEBUG) $(KERNEL_TARGETS) $(DISK_TARGETS)
 
 # Bootloader compilation
 $(LOADER_OBJ): $(LOADER_SRC)
@@ -70,6 +75,9 @@ $(LOADER_OBJ): $(LOADER_SRC)
 
 $(BOOTX64_EFI): $(LOADER_OBJ)
 	$(LD) $(LDFLAGS) -out:$(BOOTX64_EFI) $(LOADER_OBJ)
+
+$(BOOTX64_DEBUG): $(BOOTX64_EFI)
+	$(OBJCOPY) --only-keep-debug $(BOOTX64_EFI) $(BOOTX64_DEBUG)
 
 # Generate kernel-<id>, disk-<id> and test-<id> targets per tests/<id>_<name>/
 define DEFINE_TEST_RULES
@@ -124,6 +132,15 @@ run-aetherium: aetherium-disk
 # Convenience alias
 aetherium: run-aetherium
 
+debug-aetherium: aetherium-disk $(BOOTX64_DEBUG)
+	@echo "Running aetherium in debug mode..."
+	$(QEMU) \
+		-bios $(OVMF) \
+		-cpu $(QEMU_CPU) -enable-kvm \
+		-drive format=raw,file=$(AETHERIUM_DISK) \
+		-serial stdio \
+		-s -S
+		
 # Run all tests sequentially
 test:
 	@echo "=== Running NABL Test Suite ==="
