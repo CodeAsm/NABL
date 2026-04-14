@@ -1,0 +1,93 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Attach QEMU GDB (:1234)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/BOOTX64.EFI",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "miDebuggerServerAddress": "127.0.0.1:1234",
+      "launchCompleteCommand": "None",
+      "targetArchitecture": "x86_64",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "logging": {
+        "engineLogging": true
+      },
+      "setupCommands": [
+        {
+          "description": "Clear all breakpoints",
+          "text": "delete breakpoints",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Load NABL debug automation script",
+          "text": "source ${workspaceFolder}/nabl-debug.gdb",
+          "ignoreFailures": false
+        },
+        {
+          "description": "Enable pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Intel syntax",
+          "text": "set disassembly-flavor intel",
+          "ignoreFailures": true
+        },
+        {
+          "description": "No pagination",
+          "text": "set pagination off",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
+      "name": "Attach QEMU (clean boot phase)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/BOOTX64.EFI",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "miDebuggerServerAddress": "127.0.0.1:1234",
+      "launchCompleteCommand": "None",
+      "targetArchitecture": "x86_64",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "logging": {
+        "engineLogging": false
+      },
+      "setupCommands": [
+        {
+          "description": "Clear all breakpoints",
+          "text": "delete breakpoints",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Load NABL debug automation script",
+          "text": "source ${workspaceFolder}/nabl-debug.gdb",
+          "ignoreFailures": false
+        },
+        {
+          "description": "Enable pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Intel syntax",
+          "text": "set disassembly-flavor intel",
+          "ignoreFailures": true
+        },
+        {
+          "description": "No pagination",
+          "text": "set pagination off",
+          "ignoreFailures": true
+        }
+      ]
+    }
+  ]
+}

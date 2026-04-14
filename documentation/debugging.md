@@ -22,7 +22,7 @@ make debug-aetherium
 make debug-aetherium
 
 # terminal 2
-gdb build/aetherium.elf
+gdb
 ```
 
 ```gdb
@@ -34,7 +34,7 @@ set $base = *(unsigned long long*)0x10008
 set $slide = $base - 0x180000000
 add-symbol-file build/BOOTX64.debug -o $slide
 
-break kernel_main
+break get_memory_map_stub
 continue
 ```
 
