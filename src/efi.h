@@ -86,6 +86,10 @@ struct _SIMPLE_TEXT_OUTPUT_INTERFACE {
 typedef uint64_t EFI_PHYSICAL_ADDRESS;
 typedef uint64_t EFI_VIRTUAL_ADDRESS;
 
+#define EFI_ALLOCATE_ANY_PAGES     0
+#define EFI_ALLOCATE_MAX_ADDRESS    1
+#define EFI_ALLOCATE_ADDRESS        2
+
 typedef enum {
 	EfiReservedMemoryType,
 	EfiLoaderCode,

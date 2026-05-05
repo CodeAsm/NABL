@@ -15,6 +15,8 @@
 #define KERNEL_MAX_SIZE (16 * 1024 * 1024)
 #define CONFIG_FILE_MAX_SIZE 4096
 #define MAX_KERNEL_ARGS 256
+#define EXIT_FIXED_MAP_SIZE 65536
+#define EXIT_FIXED_KERNEL_MAP_ENTRIES 2048
 
 /* @brief Bootloader configuration options parsed from config file
  * This structure holds the configuration options that can be set in the config.cfg file on the EFI partition. It includes the kernel path, kernel arguments, and flags for behavior such as whether to exit UEFI before jumping to the kernel.
@@ -36,6 +38,9 @@ typedef struct {
     uint32_t type;
     uint32_t reserved;
 } MemoryMapEntry;
+
+static EFI_MEMORY_DESCRIPTOR *gExitMemoryMapBuffer = NULL;
+static MemoryMapEntry gExitKernelMemoryMap[EXIT_FIXED_KERNEL_MAP_ENTRIES];
 
 // Boot information to pass to kernel
 // Must be layout-compatible with aetherium kernel include/boot_info.h
@@ -339,8 +344,16 @@ static void init_boot_options(BootOptions *options)
 	options->exit_uefi = 0; // default to not exiting UEFI
 }
 
-/* Exit UEFI Boot Services and transition to Runtime Services */
-static EFI_STATUS ExitUefiBootServices(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
+/* Exit UEFI Boot Services and transition to Runtime Services.
+ * The final GetMemoryMap/ExitBootServices pair must happen without any UEFI calls in between.
+ */
+static EFI_STATUS ExitUefiBootServices(
+    EFI_HANDLE ImageHandle,
+    EFI_SYSTEM_TABLE *SystemTable,
+    EFI_MEMORY_DESCRIPTOR **efi_map_out,
+    UINTN *efi_map_size_out,
+    UINTN *efi_descriptor_size_out
+)
 {
     EFI_STATUS Status;
     EFI_MEMORY_DESCRIPTOR *EfiMemoryMap = NULL;
@@ -348,140 +361,59 @@ static EFI_STATUS ExitUefiBootServices(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE 
     UINTN EfiMapKey = 0;
     UINTN EfiDescriptorSize = 0;
     UINT32 EfiDescriptorVersion = 0;
-    int retry_count = 0;
-    const int max_retries = 3;
 
-    // First call to get the size (buffer should be NULL)
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tGetting initial memory map size...\r\n");
+    if (gExitMemoryMapBuffer == NULL) {
+        Status = SystemTable->BootServices->AllocatePool(
+            EfiLoaderData,
+            EXIT_FIXED_MAP_SIZE,
+            (void **)&gExitMemoryMapBuffer
+        );
+
+        if (Status != EFI_SUCCESS) {
+            return Status;
+        }
+    }
+
+    EfiMemoryMap = gExitMemoryMapBuffer;
+
+    // Get memory map - SINGLE CALL ONLY
+    EfiMemoryMapSize = EXIT_FIXED_MAP_SIZE;
+    
     Status = SystemTable->BootServices->GetMemoryMap(
         &EfiMemoryMapSize,
-        NULL,  // Always NULL for first call
+        EfiMemoryMap,
         &EfiMapKey,
         &EfiDescriptorSize,
         &EfiDescriptorVersion
     );
 
-    if (Status != EFI_BUFFER_TOO_SMALL) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tUnexpected status from first GetMemoryMap: ");
-        print_status(SystemTable, L"", Status);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\t (expected EFI_BUFFER_TOO_SMALL)\r\n");
+    if (Status != EFI_SUCCESS) {
         return Status;
     }
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tInitial size: ");
-    print_uint64(SystemTable, L"", EfiMemoryMapSize);
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L" bytes\r\n");
+    Status = SystemTable->BootServices->ExitBootServices(ImageHandle, EfiMapKey);
 
-    // Add extra space for potential growth during allocation
-    EfiMemoryMapSize += 4 * EfiDescriptorSize;
-
-    // Retry loop for getting memory map and exiting boot services
-    do {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAllocating buffer for ");
-        print_uint64(SystemTable, L"", EfiMemoryMapSize);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L" bytes (attempt ");
-        print_uint64(SystemTable, L"", retry_count + 1);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L")\r\n");
-
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAbout to call AllocatePool...\r\n");
-
-        // Allocate buffer for the memory map
-        Status = SystemTable->BootServices->AllocatePool(
-            0,  // PoolType (0 = EfiLoaderData)
-            EfiMemoryMapSize,
-            (void **)&EfiMemoryMap
-        );
-
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAllocatePool returned: ");
-        print_status(SystemTable, L"", Status);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-
-        if (Status != EFI_SUCCESS) {
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAllocatePool failed: ");
-            print_status(SystemTable, L"", Status);
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-            return Status;
-        }
-
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAllocated buffer at: ");
-        print_uint64(SystemTable, L"", (uint64_t)EfiMemoryMap);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAbout to call GetMemoryMap...\r\n");
-
-        // Try to get the memory map
-        Status = SystemTable->BootServices->GetMemoryMap(
-            &EfiMemoryMapSize,
-            EfiMemoryMap,
-            &EfiMapKey,
-            &EfiDescriptorSize,
-            &EfiDescriptorVersion
-        );
-
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tGetMemoryMap returned: ");
-        print_status(SystemTable, L"", Status);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-
-        if (Status == EFI_SUCCESS) {
-            // SUCCESS! Immediately call ExitBootServices before any other UEFI calls
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tAbout to call ExitBootServices with MapKey: ");
-            print_uint64(SystemTable, L"", EfiMapKey);
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-
-            Status = SystemTable->BootServices->ExitBootServices(ImageHandle, EfiMapKey);
-
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\tExitBootServices returned: ");
-            print_status(SystemTable, L"", Status);
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-
-            if (Status == EFI_SUCCESS) {
-                // Boot services disabled - return success
-                return EFI_SUCCESS;
-            } else if (Status == EFI_INVALID_PARAMETER || Status == EFI_NOT_FOUND) {
-                // Memory map changed between GetMemoryMap and ExitBootServices, retry
-                SystemTable->ConOut->OutputString(SystemTable->ConOut, L"ExitBootServices returned retryable failure: ");
-                print_status(SystemTable, L"", Status);
-                SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nRetrying ExitBootServices sequence...\r\n");
-                SystemTable->BootServices->FreePool(EfiMemoryMap);
-                Status = EFI_BUFFER_TOO_SMALL; // force loop continuation
-            } else {
-                // Hard failure, report and stop
-                SystemTable->ConOut->OutputString(SystemTable->ConOut, L"ExitBootServices failed: ");
-                print_status(SystemTable, L"", Status);
-                SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-                SystemTable->BootServices->FreePool(EfiMemoryMap);
-                return Status;
-            }
-        } else if (Status == EFI_BUFFER_TOO_SMALL) {
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Buffer too small, need ");
-            print_uint64(SystemTable, L"", EfiMemoryMapSize);
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L" bytes, retrying...\r\n");
-            // Free the buffer and try again with the updated size
-            SystemTable->BootServices->FreePool(EfiMemoryMap);
-            EfiMemoryMap = NULL;
-            retry_count++;
-        } else {
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"GetMemoryMap failed: ");
-            print_status(SystemTable, L"", Status);
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
-            SystemTable->BootServices->FreePool(EfiMemoryMap);
-            return Status;
-        }
-    } while (Status == EFI_BUFFER_TOO_SMALL && retry_count < max_retries);
-
-    // If we get here, all retries failed
-    if (EfiMemoryMap) {
-        SystemTable->BootServices->FreePool(EfiMemoryMap);
+    if (Status != EFI_SUCCESS) {
+        return Status;
     }
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Failed to get memory map after ");
-    print_uint64(SystemTable, L"", max_retries);
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L" retries\r\n");
-    return Status;
+
+    if (efi_map_out != NULL) {
+        *efi_map_out = EfiMemoryMap;
+    }
+    if (efi_map_size_out != NULL) {
+        *efi_map_size_out = EfiMemoryMapSize;
+    }
+    if (efi_descriptor_size_out != NULL) {
+        *efi_descriptor_size_out = EfiDescriptorSize;
+    }
+
+    return EFI_SUCCESS;
 }
 
 
-// Convert EFI memory map to kernel-friendly format
-static MemoryMapEntry* convert_efi_memory_map(EFI_SYSTEM_TABLE *SystemTable, EFI_MEMORY_DESCRIPTOR *efi_map, UINTN map_size, UINTN descriptor_size, UINTN *entry_count_out)
+// Convert EFI memory map to kernel-friendly format.
+// This uses the preallocated static kernel buffer and performs no UEFI calls.
+static MemoryMapEntry* convert_efi_memory_map(EFI_MEMORY_DESCRIPTOR *efi_map, UINTN map_size, UINTN descriptor_size, UINTN *entry_count_out)
 {
     UINTN efi_entry_count = map_size / descriptor_size;
     UINTN kernel_entry_count = 0;
@@ -492,19 +424,6 @@ static MemoryMapEntry* convert_efi_memory_map(EFI_SYSTEM_TABLE *SystemTable, EFI
         if (desc->NumberOfPages > 0) {
             kernel_entry_count++;
         }
-    }
-    
-    // Allocate memory for kernel memory map (runtime services data so it survives ExitBootServices)
-    MemoryMapEntry *kernel_map;
-    EFI_STATUS status = SystemTable->BootServices->AllocatePool(
-        2,  // EFI_RUNTIME_SERVICES_DATA
-        kernel_entry_count * sizeof(MemoryMapEntry),
-        (void **)&kernel_map
-    );
-    
-    if (status != EFI_SUCCESS) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Failed to allocate kernel memory map\r\n");
-        return NULL;
     }
     
     // Convert EFI descriptors to kernel format
@@ -544,16 +463,16 @@ static MemoryMapEntry* convert_efi_memory_map(EFI_SYSTEM_TABLE *SystemTable, EFI
                 break;
         }
         
-        kernel_map[kernel_index].base_addr = desc->PhysicalStart;
-        kernel_map[kernel_index].length = desc->NumberOfPages * 4096;  // Convert pages to bytes
-        kernel_map[kernel_index].type = kernel_type;
-        kernel_map[kernel_index].reserved = 0;
+        gExitKernelMemoryMap[kernel_index].base_addr = desc->PhysicalStart;
+        gExitKernelMemoryMap[kernel_index].length = desc->NumberOfPages * 4096;  // Convert pages to bytes
+        gExitKernelMemoryMap[kernel_index].type = kernel_type;
+        gExitKernelMemoryMap[kernel_index].reserved = 0;
         
         kernel_index++;
     }
     
     *entry_count_out = kernel_entry_count;
-    return kernel_map;
+    return gExitKernelMemoryMap;
 }
 
 // Get memory map for kernel (now properly implemented)
@@ -565,10 +484,22 @@ static MemoryMapEntry* get_memory_map_for_kernel(EFI_SYSTEM_TABLE *SystemTable, 
     UINTN EfiMapKey = 0;
     UINTN EfiDescriptorSize = 0;
     UINT32 EfiDescriptorVersion = 0;
-    int retry_count = 0;
-    const int max_retries = 3;
+    const UINTN FIXED_MAP_SIZE = 65536;  // 64KB - fixed allocation size
 
-    // First call to get the size
+    // Allocate a fixed large buffer for the memory map
+    Status = SystemTable->BootServices->AllocatePool(
+        0,  // PoolType (0 = EfiLoaderData)
+        FIXED_MAP_SIZE,
+        (void **)&EfiMemoryMap
+    );
+
+    if (Status != EFI_SUCCESS) {
+        return NULL;
+    }
+
+    EfiMemoryMapSize = FIXED_MAP_SIZE;
+
+    // Get the memory map with the fixed buffer
     Status = SystemTable->BootServices->GetMemoryMap(
         &EfiMemoryMapSize,
         EfiMemoryMap,
@@ -577,55 +508,15 @@ static MemoryMapEntry* get_memory_map_for_kernel(EFI_SYSTEM_TABLE *SystemTable, 
         &EfiDescriptorVersion
     );
 
-    if (Status != EFI_BUFFER_TOO_SMALL) {
-        return NULL;
-    }
-
-    // Add extra space for potential growth during allocation
-    EfiMemoryMapSize += 2 * EfiDescriptorSize;
-
-    // Retry loop for getting memory map
-    do {
-        // Allocate buffer for the memory map
-        Status = SystemTable->BootServices->AllocatePool(
-            0,  // PoolType (0 = EfiLoaderData)
-            EfiMemoryMapSize,
-            (void **)&EfiMemoryMap
-        );
-        if (Status != EFI_SUCCESS) {
-            return NULL;
-        }
-
-        // Try to get the memory map
-        Status = SystemTable->BootServices->GetMemoryMap(
-            &EfiMemoryMapSize,
-            EfiMemoryMap,
-            &EfiMapKey,
-            &EfiDescriptorSize,
-            &EfiDescriptorVersion
-        );
-
-        if (Status == EFI_BUFFER_TOO_SMALL) {
-            // Free the buffer and try again with the updated size
-            SystemTable->BootServices->FreePool(EfiMemoryMap);
-            EfiMemoryMap = NULL;
-            retry_count++;
-        } else if (Status != EFI_SUCCESS) {
-            SystemTable->BootServices->FreePool(EfiMemoryMap);
-            return NULL;
-        }
-    } while (Status == EFI_BUFFER_TOO_SMALL && retry_count < max_retries);
-
     if (Status != EFI_SUCCESS) {
+        SystemTable->BootServices->FreePool(EfiMemoryMap);
         return NULL;
     }
 
-    // Convert to kernel format
-    MemoryMapEntry *kernel_map = convert_efi_memory_map(SystemTable, EfiMemoryMap, EfiMemoryMapSize, EfiDescriptorSize, entry_count_out);
-    
-    // Free the EFI memory map
+    MemoryMapEntry *kernel_map = convert_efi_memory_map(EfiMemoryMap, EfiMemoryMapSize, EfiDescriptorSize, entry_count_out);
+
     SystemTable->BootServices->FreePool(EfiMemoryMap);
-    
+
     return kernel_map;
 }
 
@@ -887,21 +778,8 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     /* 8. Prepare boot info structure */
     boot_info.loader_magic = 0x4E41424C;  // "NABL"
     boot_info.version = 1;
-    
-    // Get memory map for kernel
-    boot_info.memory_map = get_memory_map_stub(SystemTable, &boot_info.memory_map_count);
-    
-    // Set command line (will be copied before ExitBootServices if needed)
     boot_info.cmdline = options.kernel_args;
-    
-    // Framebuffer info (from GOP or video driver)
-    boot_info.framebuffer_info = setup_graphics_stub(SystemTable);
-    
-    // ACPI RSDP
-    boot_info.acpi_rsdp = find_acpi_tables_stub(SystemTable);
-    
-    // UEFI System Table pointer (kernel check after exit)
-    boot_info.uefi_system_table = SystemTable;
+    boot_info.uefi_system_table = SystemTable;  // Kernel can use this if needed
 
     /* 9. Display boot information */
     SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nBoot Information:\r\n");
@@ -917,44 +795,65 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
     /* 10. Jump to loaded kernel entry point with boot info */
     
-    /* 10.1 Check if exit-uefi is set */
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nPreparing kernel boot info...\r\n");
+    
+    // Get framebuffer info
+    boot_info.framebuffer_info = setup_graphics_stub(SystemTable);
+    if (boot_info.framebuffer_info) {
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Framebuffer obtained\r\n");
+    }
+    
+    // Get ACPI RSDP
+    boot_info.acpi_rsdp = find_acpi_tables_stub(SystemTable);
+
+    // DEBUG: Check exit_uefi value
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"DEBUG: exit_uefi = ");
+    print_uint64(SystemTable, L"", options.exit_uefi);
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+
+    EFI_MEMORY_DESCRIPTOR *exit_efi_map = NULL;
+    UINTN exit_efi_map_size = 0;
+    UINTN exit_efi_descriptor_size = 0;
+
+    /* Check if exit-uefi is set */
     if (options.exit_uefi) {
-		SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nExiting UEFI Boot Services as requested by config...\r\n");
-        // Allocate memory for command line that survives ExitBootServices
-        if (options.kernel_args[0] != 0) {
-            UINTN cmdline_size = (strlen16(options.kernel_args) + 1) * sizeof(CHAR16);
-            
-            // Allocate runtime memory that survives ExitBootServices
-            CHAR16 *kernel_cmdline;
-            status = SystemTable->BootServices->AllocatePool(
-                2,  // EFI_RUNTIME_SERVICES_DATA
-                cmdline_size,
-                (void **)&kernel_cmdline
-            );
-            if (status == EFI_SUCCESS) {
-				SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Allocated memory for kernel command line\r\n");
-                memcpy(kernel_cmdline, options.kernel_args, cmdline_size);
-                boot_info.cmdline = kernel_cmdline;
-            }
-            // If allocation fails, keep the original pointer (UEFI will still be active)
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Exiting UEFI Boot Services...\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Jumping to kernel...\r\n");
+        
+        // Exit UEFI Boot Services - after this, no UEFI calls possible
+        status = ExitUefiBootServices(
+            ImageHandle,
+            SystemTable,
+            &exit_efi_map,
+            &exit_efi_map_size,
+            &exit_efi_descriptor_size
+        );
+        if (status != EFI_SUCCESS) {
+            goto halt;
         }
         
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Getting memory map and exiting UEFI mode...\r\n");
-        
-        // Exit UEFI Boot Services
-        status = ExitUefiBootServices(ImageHandle, SystemTable);
-        if (status != EFI_SUCCESS) {
-            print_status(SystemTable, L"ExitBootServices failed: ", status);
-            goto halt;
-        } else {
-			SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Successfully exited UEFI Boot Services\r\n");
-		}
-        
-        // After exiting boot services, clear UEFI system table pointer (no runtime calls)
-        boot_info.uefi_system_table = NULL;
-    }
+        boot_info.memory_map = convert_efi_memory_map(
+            exit_efi_map,
+            exit_efi_map_size,
+            exit_efi_descriptor_size,
+            &boot_info.memory_map_count
+        );
 
-	SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nJumping to kernel...\r\n");
+        // After successful exit, UEFI system table is no longer valid
+        boot_info.uefi_system_table = NULL;
+    } else {
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Getting memory map...\r\n");
+        boot_info.memory_map = get_memory_map_stub(SystemTable, &boot_info.memory_map_count);
+
+        if (boot_info.memory_map) {
+            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Memory map obtained: ");
+            print_uint64(SystemTable, L"", boot_info.memory_map_count);
+            SystemTable->ConOut->OutputString(SystemTable->ConOut, L" entries\r\n");
+        }
+
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nNot exiting boot services (exit-uefi=false)\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Jumping to kernel...\r\n");
+    }
     
     // Jump to kernel with System V ABI calling convention (arg in RDI)
     // We use inline assembly because bootloader uses Windows ABI but kernel expects System V

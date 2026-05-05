@@ -122,6 +122,44 @@ then you can ``continue``
 ``nexti``, ``ni`` is do the call
 inside a function, ``finish`` will run untill return
 
+C-code debuging: n, s, finish
+Low-level/ABI issues: ni, si, layout split
+
+### Common commands:
+In GDB gebruik je vooral deze:
+
+``s`` of ``step``: stap in een functie (source-level)
+``n`` of ``next``: stap over een functie (source-level)
+``finish``: stap uit huidige functie (run tot return)
+``c`` of ``continue``: ga door tot volgende breakpoint
+``si`` of ``stepi``: 1 assembly instructie in
+``ni`` of ``nexti``: 1 assembly instructie over
+Praktisch debug-loopje:
+```gdb
+b efi_main
+c
+n / s afhankelijk van wat je wilt
+finish als je snel uit een functie wil
+bt om call stack te zien
+info locals om locals te bekijken
+```
+
+Handige extra’s:
+
+``gdb -tui`` start gdb with the source view open.
+  Ctrl+x a also triggers tui visibility
+``until`` run tot volgende regel in dezelfde functie (snel door lussen)
+``advance <locatie>`` run tot specifieke regel/functie
+``display/i $pc`` laat telkens huidige instructie zien
+``layout src`` en ``layout split`` : source/asm zichtbaar tijdens stappen
+``layout regs`` to see current cpu registers
+``bt``
+``frame 0``
+``list``
+``info line *$rip``
+``focus cmd`` to focus back to the command line
+
+
 ### Todo, test
 set $my_lo = $base
 set $my_hi = $base + 0x200000
