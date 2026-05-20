@@ -36,6 +36,10 @@ args = console=tty0 init=/sbin/init debug
   - Passed to kernel via BootInfo structure
   - Example: `args = debug verbose root=/dev/sda1`
 
+- **bootloader-debug**: true or false
+  - will allow gdb to debug the bootloader
+  - Example: `bootloader-debug = true`
+
 ## Boot Information Structure
 
 The bootloader passes a `BootInfo` structure to the kernel entry point.

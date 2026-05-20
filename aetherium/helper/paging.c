@@ -82,30 +82,22 @@ void init_paging(void) {
 }
 
 void enable_paging(void) {
-    // Load CR3 with PML4 base
+// UEFI draait al in long mode met paging aan. 
+    // We hoeven alleen onze eigen PML4 tabel te laden.
+    
+    // Zorg ervoor dat &pml4_table het FYSIEKE adres is!
     __asm__ volatile("mov %0, %%cr3" : : "r"((uint64_t)&pml4_table));
-
-    // Enable PAE
-    uint64_t cr4;
-    __asm__ volatile("mov %%cr4, %0" : "=r"(cr4));
-    cr4 |= CR4_PAE;
-    __asm__ volatile("mov %0, %%cr4" : : "r"(cr4));
-
-    // Enable long mode in EFER
+    
+    // Optioneel: Als je de NXE (No-Execute) bit wilt gebruiken in je pagina's,
+    // moet je dit wel aanzetten in EFER. Dat mag WEL terwijl paging aanstaat.
     uint64_t efer;
     uint32_t edx, eax;
     __asm__ volatile("rdmsr" : "=d"(edx), "=a"(eax) : "c"(MSR_EFER));
     efer = ((uint64_t)edx << 32) | eax;
-    efer |= EFER_LME | EFER_NXE;
+    efer |= EFER_NXE; // Alleen NXE aanzetten, LME staat al aan
     edx = (uint32_t)(efer >> 32);
     eax = (uint32_t)efer;
     __asm__ volatile("wrmsr" : : "c"(MSR_EFER), "d"(edx), "a"(eax));
-
-    // Enable paging
-    uint64_t cr0;
-    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
-    cr0 |= CR0_PG;
-    __asm__ volatile("mov %0, %%cr0" : : "r"(cr0));
 }
 
 void map_framebuffer(FramebufferInfo *fb_info) {
