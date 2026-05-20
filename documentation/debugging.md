@@ -14,9 +14,37 @@ now build the loader and kernel with
 ```sh
 make debug-aetherium
 ```
+this wil start qemu with the aetherium kernel and waits for a debugger (gdb for example)
 
 ## Quickstart (copy/paste)
 
+## kernel/hv
+
+If you want to stay inside VS Code, use the debug config named
+"Kernel: Aetherium (hardware breakpoint)". It builds and starts QEMU, connects GDB,
+and stops at `kernel_entry` with a hardware breakpoint so the kernel copy into
+`0x100000` cannot overwrite it.
+
+By hand, or terminal without vscode:
+
+- terminal 1
+```sh
+make debug-aetherium
+```
+this again, will build aetherium and starts qemu waiting for a debugger
+
+- terminal 2
+Start gdb with:
+```sh
+gdb build/aetherium.elf
+target remote :1234
+hbreak kernel_entry 
+continue
+```
+
+
+### Bootloader
+(this might have worked but not really)
 ```sh
 # terminal 1
 make debug-aetherium
@@ -37,29 +65,6 @@ add-symbol-file build/BOOTX64.debug -o $slide
 break get_memory_map_stub
 continue
 ```
-
-## Daily workflow (normal use, extended explaination and checks)
-
-Start GDB with the kernel ELF:
-
-Start gdb with:
-``gdb build/aetherium.elf``
-
-inside gdb we can:
-
-```sh
-gdb build/aetherium.elf
-```
-
-Connect and debug kernel code:
-
-```gdb
-target remote :1234
-break kernel_main
-continue
-```
-
-For kernel symbols you usually do not need extra mapping because the kernel is loaded at a fixed address.
 
 ## Loader symbols with relocation (normal use)
 

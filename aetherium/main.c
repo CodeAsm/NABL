@@ -52,15 +52,17 @@ void kernel_main( BootInfo *boot_info)
 		return;
 	}
     
-    // Initialize basic paging
-    init_paging();
+	/* Initialize basic paging
+	init_paging();
     
-    // Map framebuffer if available
-    if (boot_info->framebuffer_info) {
-        map_framebuffer((FramebufferInfo *)boot_info->framebuffer_info);
-    }
+	// Map framebuffer if available
+	if (boot_info->framebuffer_info) {
+		map_framebuffer((FramebufferInfo *)boot_info->framebuffer_info);
+	}
     
-    enable_paging();serial_print("Bootloader magic and version validated successfully.\n");
+	enable_paging();
+	*/
+	serial_print("Bootloader magic and version validated successfully.\n");
     
     // Set framebuffer info from BootInfo
     if (boot_info->framebuffer_info) {

@@ -2,6 +2,47 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "Kernel: Aetherium (hardware breakpoint)",
+      "type": "cppdbg",
+      "request": "launch",
+      "program": "${workspaceFolder}/build/aetherium.elf",
+      "cwd": "${workspaceFolder}",
+      "MIMode": "gdb",
+      "miDebuggerPath": "/usr/bin/gdb",
+      "miDebuggerServerAddress": "127.0.0.1:1234",
+      "preLaunchTask": "Run QEMU (debug-aetherium)",
+      "launchCompleteCommand": "None",
+      "targetArchitecture": "x86_64",
+      "stopAtEntry": false,
+      "externalConsole": false,
+      "hardwareBreakpoints": {
+        "require": true,
+        "limit": 1
+      },
+      "setupCommands": [
+        {
+          "description": "Set hardware breakpoint on kernel entry",
+          "text": "hbreak kernel_entry",
+          "ignoreFailures": false
+        },
+        {
+          "description": "Enable pretty printing",
+          "text": "-enable-pretty-printing",
+          "ignoreFailures": true
+        },
+        {
+          "description": "Intel syntax",
+          "text": "set disassembly-flavor intel",
+          "ignoreFailures": true
+        },
+        {
+          "description": "No pagination",
+          "text": "set pagination off",
+          "ignoreFailures": true
+        }
+      ]
+    },
+    {
       "name": "Attach QEMU GDB (:1234)",
       "type": "cppdbg",
       "request": "launch",
