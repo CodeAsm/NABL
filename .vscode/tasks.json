@@ -9,7 +9,19 @@
         "cwd": "${workspaceFolder}"
       },
       "isBackground": true,
-      "problemMatcher": []
+      "problemMatcher": [
+        {
+          "owner": "qemu-debug",
+          "pattern": {
+            "regexp": "."
+          },
+          "background": {
+            "activeOnStart": true,
+            "beginsPattern": ".",
+            "endsPattern": "Running aetherium in debug mode"
+          }
+        }
+      ]
     }
   ]
 }
