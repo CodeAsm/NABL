@@ -9,8 +9,8 @@
  * 
  */
 #include "pci.h"
-#include "../../helper/util.h"
-#include "../serial/serial.h"
+#include "../include/util.h"
+#include "drivers/serial/serial.h"
 
 /** @brief Read a 32-bit value from PCI configuration space 
  * This function constructs the address for the specified bus, slot, function, and offset, writes it to the PCI configuration address port (0xCF8), and then reads the value from the PCI configuration data port (0xCFC).

@@ -8,8 +8,8 @@
 #define QEMU_VGA_H
 
 #include <stdint.h>
-#include "helper/util.h"
-#include "helper/graphics/graphics.h"
+#include "include/util.h"
+#include "include/helper/graphics/graphics.h"
 #include "drivers/pci/pci.h"
 #include "drivers/serial/serial.h"
 

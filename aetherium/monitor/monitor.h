@@ -2,12 +2,13 @@
 #define MONITOR_H
 
 #include "include/boot_info.h"
-#include "helper/util.h"
+#include "include/util.h"
 #include "helper/cpu.h"
 #include "drivers/serial/serial.h"
 #include "drivers/ps2/ps2.h"
 #include "drivers/pci/video/qemuvga.h"
-#include "helper/graphics/graphics.h"
+#include "include/helper/graphics/graphics.h"
+#include "include/helper/graphics/moon.h" // Include the moon
 
 void monitor_init(void);
 void monitor_print_cpu_info(void);

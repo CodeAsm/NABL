@@ -6,7 +6,7 @@
 #ifndef SERIAL_H
 #define SERIAL_H
 #include <stdint.h>
-#include "../../helper/util.h"
+#include "include/util.h"
 
 
 #define COM1 0x3F8

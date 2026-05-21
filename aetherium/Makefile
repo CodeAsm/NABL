@@ -11,7 +11,7 @@ KERNEL_SRC = main.c
 LINKER_SCRIPT = linker.ld
 
 # Source and object files
-SRCS = $(KERNEL_SRC) $(shell find helper -type f -name '*.c') $(shell find drivers -type f -name '*.c') 
+SRCS = $(KERNEL_SRC) $(shell find include -type f -name '*.c') $(shell find drivers -type f -name '*.c')
 SRCS += $(shell find monitor -type f -name '*.c')
 OBJS = $(patsubst %.c,$(BUILD_DIR)/%.o,$(SRCS))
 
@@ -30,7 +30,7 @@ CFLAGS = -target x86_64-elf \
 		 -Wall -Wextra \
 		 -I. \
 		 -I./include \
-		 -I./helper \
+		 -I./include/helper \
 		 -I./drivers
 
 # Linker flags

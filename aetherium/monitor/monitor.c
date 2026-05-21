@@ -12,6 +12,7 @@
  */
 #include "monitor.h"
 
+#include "include/helper/graphics/image.h"
 
 void monitor_init(void) {
 	// Initialize any necessary data structures or state for the monitor
@@ -24,10 +25,10 @@ void monitor_init(void) {
 
 	// Initialize graphics if framebuffer is available
 	if (fb_info && fb_info->base) {
-		fill_screen(COLOR_WHITE);
+		fill_screen(COLOR_BLACK);
 		// Draw text using the font
-		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_BLACK, COLOR_WHITE);
-		draw_string(10, 18, "Initializing...", COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_WHITE, COLOR_BLACK);
+		draw_string(10, 18, "Initializing...", COLOR_WHITE, COLOR_BLACK);
 	}
 	fill_screen(COLOR_WHITE);
 		// Draw text using the font
@@ -65,6 +66,10 @@ void monitor_print_cpu_info(void) {
 		draw_string(200, 108, hex_buffer, COLOR_BLACK, COLOR_WHITE);
 
 	}
+
+	// Draw the moon, as taken by Artemis II, the first crewed mission
+	// to the moon in over 50 years, launched in 2026.
+	draw_image(180, 200, 320, 240, moon);
 
 }
 

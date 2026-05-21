@@ -6,11 +6,11 @@
 #define MAIN_H
 #include <stdint.h>
 #include "include/boot_info.h"
-#include "helper/util.h"
-#include "helper/cpu.h"
+#include "include/util.h"
+#include "include/helper/cpu.h"
 #include "drivers/serial/serial.h"
 #include "drivers/pci/video/qemuvga.h"
-#include "helper/graphics/graphics.h"
+#include "include/helper/graphics/graphics.h"
 #include "drivers/ps2/ps2.h"
 #include "monitor/monitor.h"
 

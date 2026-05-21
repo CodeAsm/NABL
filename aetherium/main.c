@@ -11,7 +11,7 @@
 
 #include <stdint.h>
 #include "main.h"
-#include "helper/paging.h"
+#include "include/helper/paging.h"
 
 framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 

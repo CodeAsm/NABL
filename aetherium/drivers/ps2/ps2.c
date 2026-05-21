@@ -9,8 +9,8 @@
  * 
  */
 #include "ps2.h"
-#include "../../helper/util.h"
-#include "../../helper/graphics/graphics.h"
+#include "../../include/util.h"
+#include "../../include/helper/graphics/graphics.h"
 #include "../../drivers/serial/serial.h"
 #include "../../drivers/pci/pci.h"
 #include "../../drivers/pci/video/qemuvga.h"
