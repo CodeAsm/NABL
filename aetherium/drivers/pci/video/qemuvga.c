@@ -227,7 +227,7 @@ void draw_rect(uint32_t x, uint32_t y, uint32_t width, uint32_t height, uint32_t
  */
 void draw_char(uint32_t x, uint32_t y, char c, uint32_t fg_color, uint32_t bg_color)
 {
-    const uint32_t scale = 2;
+    const uint32_t scale = 1;
 
     if (c < 32 || c > 127) {
         c = 32; // Replace non-printable with space
@@ -262,8 +262,8 @@ void draw_char(uint32_t x, uint32_t y, char c, uint32_t fg_color, uint32_t bg_co
  */
 void draw_string(uint32_t x, uint32_t y, const char *str, uint32_t fg_color, uint32_t bg_color)
 {
-    const uint32_t char_w = 16;
-    const uint32_t char_h = 16;
+    const uint32_t char_w = 8;
+    const uint32_t char_h = 8;
     uint32_t cursor_x = x;
     uint32_t cursor_y = y;
     

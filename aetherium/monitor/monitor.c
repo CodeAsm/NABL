@@ -24,20 +24,21 @@ void monitor_init(void) {
 
 	// Initialize graphics if framebuffer is available
 	if (fb_info && fb_info->base) {
-		fill_screen(COLOR_BLACK);
+		fill_screen(COLOR_WHITE);
 		// Draw text using the font
-		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_WHITE, COLOR_BLACK);
-		draw_string(10, 30, "Initializing...", COLOR_WHITE, COLOR_BLACK);
+		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 18, "Initializing...", COLOR_BLACK, COLOR_WHITE);
 	}
-	
+	fill_screen(COLOR_WHITE);
+		// Draw text using the font
+		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 18, "Initializing...", COLOR_BLACK, COLOR_WHITE);
 	return;
 }
 
 void monitor_print_cpu_info(void) {
 	// Retrieve and print CPU information
-
-	// TODO: Graphics operations disabled until paging is set up
-	// draw_string(10, 60, "CPU Information ...", COLOR_WHITE, COLOR_BLACK);
+	draw_string(10, 60, "CPU Information ...", COLOR_BLACK, COLOR_WHITE);
 	cpu_info_t *cpu_info = getcpu();
 
 	if (cpu_info) {
@@ -55,14 +56,13 @@ void monitor_print_cpu_info(void) {
 		serial_print(hex_buffer);
 		serial_print("\n");
 		
-		// TODO: Graphics operations disabled until paging is set up
-		// draw_string(10, 60, "CPU Information:", COLOR_WHITE, COLOR_BLACK);
-		// draw_string(10, 80, "Vendor: ", COLOR_WHITE, COLOR_BLACK);
-		// draw_string(200, 80, cpu_info->vendor, COLOR_WHITE, COLOR_BLACK);
-		// draw_string(10, 100, "Brand: ", COLOR_WHITE, COLOR_BLACK);
-		// draw_string(200, 100, cpu_info->brand, COLOR_WHITE, COLOR_BLACK);
-		// draw_string(10, 120, "Features: 0x", COLOR_WHITE, COLOR_BLACK);
-		// draw_string(200, 120, hex_buffer, COLOR_WHITE, COLOR_BLACK);
+		draw_string(10, 60, "CPU Information:", COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 68, "Vendor: ", COLOR_BLACK, COLOR_WHITE);
+		draw_string(200, 76, cpu_info->vendor, COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 84, "Brand: ", COLOR_BLACK, COLOR_WHITE);
+		draw_string(200, 92, cpu_info->brand, COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 100, "Features: 0x", COLOR_BLACK, COLOR_WHITE);
+		draw_string(200, 108, hex_buffer, COLOR_BLACK, COLOR_WHITE);
 
 	}
 
