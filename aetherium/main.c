@@ -17,7 +17,7 @@ framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 
 // Aetherium Hypervisor Kernel - Main Entry Point
 
-//TODO
+//TODO: init and idt
 
 //- Fase 0: Fundament (boot + kernel readiness)
 // Long mode kernel stabiel krijgen (paging, IDT, GDT)
@@ -26,13 +26,14 @@ framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 // Timer (APIC of PIT, maakt niet uit voor nu)
 // Debug output (serial of framebuffer)
 
+
 /*
- * @brief The main entry point for the Aetherium Hypervisor kernel.
+ * @brief The initialization function for the Aetherium Hypervisor kernel.
  * @param boot_info A pointer to the BootInfo structure provided by the bootloader.
  */
-void kernel_main( BootInfo *boot_info)
-{
-    serial_init();
+void kernel_init( BootInfo *boot_info)
+{    
+	serial_init();
     serial_print("Kernel_main entered\n");
 
 	// Validate boot magic
@@ -60,6 +61,8 @@ void kernel_main( BootInfo *boot_info)
 		map_framebuffer((FramebufferInfo *)boot_info->framebuffer_info);
 	}
 	enable_paging();
+	//printf("Paging initialized and enabled.\n");
+	// init (GDT, IDT, PIC/APIC, etc.) TODO
 	
 	serial_print("Bootloader magic and version validated successfully.\n");
     
@@ -138,6 +141,18 @@ void kernel_main( BootInfo *boot_info)
 		serial_print(" entries\n");
 	}
 
+	return;
+
+}
+
+/*
+ * @brief The main entry point for the Aetherium Hypervisor kernel.
+ * @param boot_info A pointer to the BootInfo structure provided by the bootloader.
+ */
+void kernel_main( BootInfo *boot_info)
+{
+
+
 	//TODO: enter debug
 	monitor_init();
 	monitor_enter_debugger();
@@ -157,6 +172,7 @@ void kernel_main( BootInfo *boot_info)
 __attribute__((section(".text.start")))
 void kernel_entry(BootInfo *boot_info)
 {
+	kernel_init(boot_info);
     kernel_main(boot_info);
 
     while (1) {

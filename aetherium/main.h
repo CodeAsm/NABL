@@ -15,5 +15,6 @@
 #include "monitor/monitor.h"
 
 // Kernel entry point
+void kernel_init(BootInfo *boot_info);
 void kernel_main(BootInfo *boot_info);
 #endif // MAIN_H
