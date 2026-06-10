@@ -12,7 +12,6 @@
  */
 #include "monitor.h"
 
-#include "include/helper/graphics/image.h"
 
 void monitor_init(void) {
 	// Initialize any necessary data structures or state for the monitor
@@ -81,8 +80,9 @@ void monitor_enter_debugger(void) {
 	// Enter the hypervisor's built-in debugger
 	monitor_print_cpu_info();
 	// TODO: Keyboard operations disabled until paging is set up
-	// find_keyboard();
-	// keyboard_type_demo();
+	 find_keyboard();
+	 terminal(0, 0);
+	 //keyboard_type_demo();
 	serial_print("Debugger entered. Graphics and keyboard input disabled until paging is set up.\n");
 }
 

@@ -41,7 +41,7 @@ typedef struct {
 typedef int (*pci_scan_callback_t)(const pci_device_t *dev, void *ctx);
 uint32_t pci_read(uint8_t bus, uint8_t slot, uint8_t func, uint8_t offset);
 uint32_t get_bar0(uint8_t bus, uint8_t slot);
-int pci_scan(pci_scan_callback_t callback, void *ctx);
+int pci_scan_devices(pci_scan_callback_t cb, void *ctx);
 int pci_find_device_cb(const pci_device_t *dev, void *ctx);
 int pci_find_usb_host_cb(const pci_device_t *dev, void *ctx);
 

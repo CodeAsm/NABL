@@ -92,9 +92,26 @@ int pci_scan_devices(pci_scan_callback_t cb, void *ctx)
                 uint32_t vendor_device = pci_read((uint8_t)bus, slot, func, 0x00);
                 uint16_t vendor = vendor_device & 0xFFFF;
                 if (vendor == 0xFFFF) {
+					serial_print("No device at bus ");
+					print_hex(bus);
+					serial_print(", slot ");
+					print_hex(slot);
+					serial_print(", function ");
+					print_hex(func);
+					serial_print("\r\n");
                     continue;
                 }
-
+				serial_print("PCI device found at bus ");
+				print_hex(bus);	
+				serial_print(", slot ");
+				print_hex(slot);
+				serial_print(", function ");
+				print_hex(func);
+				serial_print(" - Vendor ID: ");
+				print_hex(vendor);
+				serial_print(" Device ID: ");
+				print_hex((vendor_device >> 16) & 0xFFFF);
+				serial_print("\r\n");
                 uint16_t device = (vendor_device >> 16) & 0xFFFF;
                 uint32_t class_info = pci_read((uint8_t)bus, slot, func, 0x08);
 

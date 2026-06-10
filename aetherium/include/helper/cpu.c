@@ -217,7 +217,7 @@ cpu_info_t * detect_cpu_features() {
 	cpu_info_ptr->vendor[12] = '\0'; // Null terminate the vendor string
 
 	// Fill in the brand string (48 characters + null terminator)
-	const char *brand_str = "Intel(R) Core(TM) i7-9700K CPU @ 3.60GHz"; // Example brand string
+	const char *brand_str = "Intel(R) Core(TM) i42-1337K CPU @ 3.141GHz"; // Example brand string
 	for (int i = 0; i < 48; i++) {
 		cpu_info_ptr->brand[i] = brand_str[i];
 	}

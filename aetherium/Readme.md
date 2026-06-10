@@ -25,7 +25,7 @@ Read NABL readme, build, make run enjoy
 
 ## Ideas
 
-- load images
+- load images (kinda works now)
 - framebuffer overlay
 - IO control
 

@@ -9,7 +9,7 @@
  * 
  */
 #include "serial.h"
-#include "../../helper/util.h"
+#include "../include/util.h"
 
 /** @brief Initialize the serial port.
  * This function initializes the COM1 serial port with a baud rate of 115200, 8 data bits, no parity, and 1 stop bit.
