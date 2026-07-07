@@ -24,11 +24,16 @@
 #include "drivers/pci/pci.h"
 
 // Function prototypes for initializing the GDT, IDT, PIC, APIC, and other essential components
-void init_gdt();
-void init_idt();
-void init_pic();
-void init_apic();
-void init_cpu();	
+void init_gdt(void);
+void init_idt(void);
+void init_pic(void);
+void init_apic(void);
+void init_cpu(void);
+
+void trigger_breakpoint_interrupt(void);
+void trigger_invalid_opcode(void);
+void trigger_kernel_panic(const char *reason) __attribute__((noreturn));
+void kernel_panic(const char *reason) __attribute__((noreturn));
 int find_keyboard(void);
 
 #endif // INIT_H

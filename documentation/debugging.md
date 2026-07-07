@@ -16,6 +16,15 @@ make debug-aetherium
 ```
 this wil start qemu with the aetherium kernel and waits for a debugger (gdb for example)
 
+## vscode interaction.
+
+It should work how I implemented everthing, to do debugging with vscode. however, sending certain commands using vscode showed some issues. an ``-var-create: unable to create variable object`` might be printed. precede the command with ``-exec`` for example:
+```sh
+-exec call trigger_invalid_opcode()
+```
+in our case triggers a kernel paniq.
+
+
 ## Quickstart (copy/paste)
 
 ## kernel/hv

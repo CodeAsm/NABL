@@ -21,6 +21,7 @@ framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 
 //- Fase 0: Fundament (boot + kernel readiness)
 // Long mode kernel stabiel krijgen (paging, IDT, GDT)
+// ^^ done? done, now below
 // Memory manager (page allocator + phys/virt mapping)
 // Basis interrupt handling (exceptions + IRQ routing)
 // Timer (APIC of PIT, maakt niet uit voor nu)
@@ -63,7 +64,11 @@ void kernel_init( BootInfo *boot_info)
 	enable_paging();
 	//printf("Paging initialized and enabled.\n");
 	// init (GDT, IDT, PIC/APIC, etc.) TODO
-	
+	init_gdt();
+	init_idt();
+	init_pic();
+	init_apic();
+
 	serial_print("Bootloader magic and version validated successfully.\n");
     
     // Set framebuffer info from BootInfo

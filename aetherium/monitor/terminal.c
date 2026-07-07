@@ -37,9 +37,9 @@ int terminal(int argc, char **argv)
         char c = ps2_scancode_to_ascii(scancode);
 
         if (c == 0) {
-			serial_print("Unmapped scancode: 0x");
+			/*serial_print("Unmapped scancode: 0x");
 			print_hex(scancode);
-			serial_print("\r\n");
+			serial_print("\r\n");*/
             continue; // Unmapped key, skip
         }
 
@@ -51,6 +51,7 @@ int terminal(int argc, char **argv)
 				fill_screen(COLOR_WHITE);
 				cursor_y = char_h;
 			}
+			serial_print("\r\n"); // Echo newline to serial
 			continue;
 		}
 
@@ -60,6 +61,7 @@ int terminal(int argc, char **argv)
 				cursor_x -= char_w;
 				draw_char(cursor_x, cursor_y, ' ', COLOR_BLACK, COLOR_WHITE);
 			}
+			serial_print("\b \b"); // Echo backspace to serial
 			continue;
 		}
 
@@ -74,6 +76,7 @@ int terminal(int argc, char **argv)
 				fill_screen(COLOR_WHITE);
 				cursor_y = char_h;
 			}
+			serial_print("\t"); // Echo tab to serial
 			continue;
 		}
 
@@ -89,6 +92,7 @@ int terminal(int argc, char **argv)
 				fill_screen(COLOR_WHITE);
 				cursor_y = char_h;
 			}
+			serial_print(" "); // Echo space to serial
 			continue;
 		}
         // Draw character
@@ -118,3 +122,13 @@ int terminal(int argc, char **argv)
     }
 	return 0;
 }
+
+/*TODO: 1 - Handle various TTY (also determine name)
+        2 - Debug options
+		3 - Command parsing and execution
+			a - Clear screen
+			b - Reboot
+			c - Help	
+			d - System info
+			e - Reset terminal
+*/

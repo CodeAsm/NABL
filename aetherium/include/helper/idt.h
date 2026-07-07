@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 /*
- * Header file for the Interrupt Descriptor Table.
+ * Header file for the Interrupt Descriptor Table and functions.
  */
 #ifndef IDT_H
 #define IDT_H
@@ -32,4 +32,5 @@ typedef struct {
 	uint32_t zero;          // Reserved, set to zero
 } __attribute__((packed)) idt_entry_t;
 
+void default_interrupt_handler() ; // Default interrupt handler stub
 #endif // IDT_H

@@ -2,6 +2,81 @@
 
 #include "init.h"
 #include "drivers/serial/serial.h"
+#include "idt.h"
+
+typedef struct __attribute__((packed)) {
+	uint16_t limit;
+	uint64_t base;
+} descriptor_ptr_t;
+
+static uint64_t gdt[3];
+static idt_entry_t idt[256];
+
+struct interrupt_frame {
+	uint64_t rip;
+	uint64_t cs;
+	uint64_t rflags;
+	uint64_t rsp;
+	uint64_t ss;
+};
+
+static void load_gdt(void)
+{
+	descriptor_ptr_t descriptor = {
+		.limit = (uint16_t)(sizeof(gdt) - 1),
+		.base = (uint64_t)&gdt[0],
+	};
+
+	__asm__ volatile ("lgdt %0" : : "m"(descriptor) : "memory");
+	__asm__ volatile (
+		"mov $0x10, %%ax\n"
+		"mov %%ax, %%ds\n"
+		"mov %%ax, %%es\n"
+		"mov %%ax, %%ss\n"
+		"mov %%ax, %%fs\n"
+		"mov %%ax, %%gs\n"
+		"pushq $0x08\n"
+		"leaq 1f(%%rip), %%rax\n"
+		"pushq %%rax\n"
+		"lretq\n"
+		"1:\n"
+		:
+		:
+		: "rax", "ax", "memory");
+}
+
+static void load_idt(void)
+{
+	descriptor_ptr_t descriptor = {
+		.limit = (uint16_t)(sizeof(idt) - 1),
+		.base = (uint64_t)&idt[0],
+	};
+
+	__asm__ volatile ("lidt %0" : : "m"(descriptor) : "memory");
+}
+
+static void idt_set_gate(uint8_t index, uint64_t offset, uint16_t selector, uint8_t type_attr)
+{
+	idt[index].offset_low = (uint16_t)(offset & 0xFFFF);
+	idt[index].selector = selector;
+	idt[index].ist = 0;
+	idt[index].type_attr = type_attr;
+	idt[index].offset_mid = (uint16_t)((offset >> 16) & 0xFFFF);
+	idt[index].offset_high = (uint32_t)(offset >> 32);
+	idt[index].zero = 0;
+}
+
+static __attribute__((interrupt)) void breakpoint_handler(struct interrupt_frame *frame)
+{
+	(void)frame;
+	serial_print("Breakpoint interrupt triggered (int3).\r\n");
+}
+
+static __attribute__((interrupt)) void panic_handler(struct interrupt_frame *frame)
+{
+	(void)frame;
+	kernel_panic("Deliberate panic trigger hit");
+}
 
 // Function prototypes for initializing the GDT, IDT, PIC, APIC, and other essential components
 
@@ -13,6 +88,12 @@
  * you would define the actual segment descriptors and their attributes according to your needs.
  */
 void init_gdt() {
+	gdt[0] = 0;
+	gdt[1] = 0x00AF9A000000FFFFULL;
+	gdt[2] = 0x00AF92000000FFFFULL;
+
+	load_gdt();
+	serial_print("GDT initialized.\r\n");
 }
 
 /**
@@ -21,18 +102,41 @@ void init_gdt() {
  * It then loads the IDT using the lidt instruction. In a real implementation, you would define the actual interrupt handlers and their corresponding entries in the IDT.
  */
 void init_idt() {
+	memset(idt, 0, sizeof(idt));
+
+	idt_set_gate(3, (uint64_t)breakpoint_handler, 0x08, 0x8E);
+	idt_set_gate(6, (uint64_t)panic_handler, 0x08, 0x8E);
+
+	load_idt();
+	serial_print("IDT initialized.\r\n");
 }
 /**
  * @brief Initialize the Programmable Interrupt Controller (PIC).
  * This function sets up the PIC with the necessary interrupt vectors and enables interrupt handling.
  */
 void init_pic() {
+	uint8_t master_mask = inb(0x21);
+	uint8_t slave_mask = inb(0xA1);
+
+	outb(0x20, 0x11);
+	outb(0xA0, 0x11);
+	outb(0x21, 0x20);
+	outb(0xA1, 0x28);
+	outb(0x21, 0x04);
+	outb(0xA1, 0x02);
+	outb(0x21, 0x01);
+	outb(0xA1, 0x01);
+	outb(0x21, master_mask);
+	outb(0xA1, slave_mask);
+
+	serial_print("PIC initialized and masked.\r\n");
 }
 /**
  * @brief Initialize the Advanced Programmable Interrupt Controller (APIC).
  * This function sets up the APIC with the necessary interrupt vectors and enables interrupt handling.
  */
 void init_apic() {
+	serial_print("APIC initialization is not implemented yet.\r\n");
 }
 /**
  * @brief Initialize the CPU.
@@ -40,6 +144,32 @@ void init_apic() {
  */	
 void init_cpu() {
 	//TODO: in a real implementation, you might use this function to detect CPU features, set up control registers, and perform other CPU-specific initialization tasks.
+}
+
+void trigger_breakpoint_interrupt(void)
+{
+	__asm__ volatile ("int3");
+}
+
+void trigger_invalid_opcode(void)
+{
+	__asm__ volatile ("ud2");
+}
+
+void trigger_kernel_panic(const char *reason)
+{
+	kernel_panic(reason);
+}
+
+void kernel_panic(const char *reason)
+{
+	serial_print("KERNEL PANIC: ");
+	serial_print(reason ? reason : "no reason provided");
+	serial_print("\r\n");
+
+	for (;;) {
+		__asm__ volatile ("cli; hlt");
+	}
 }
 
 
