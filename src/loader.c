@@ -7,7 +7,7 @@
 #define NABL_VERSION "0.1"
 #endif
 
-#define WIDEN2(x) L##x
+#define WIDEN2(x) u##x
 #define WIDEN(x) WIDEN2(x)
 
 #define KERNEL_LOAD_ADDR 0x100000
@@ -152,7 +152,7 @@ void trim_line16(CHAR16 *str)
 // Helper to convert uint64 to hex string
 void uint64_to_hex(uint64_t value, CHAR16 *buf)
 {
-    const CHAR16 hex[] = L"0123456789ABCDEF";
+    const CHAR16 hex[] = u"0123456789ABCDEF";
     buf[0] = L'0';
     buf[1] = L'x';
     int pos = 2;
@@ -169,13 +169,13 @@ void print_uint64(EFI_SYSTEM_TABLE *ST, CHAR16 *prefix, uint64_t value)
     uint64_to_hex(value, buf);
     ST->ConOut->OutputString(ST->ConOut, prefix);
     ST->ConOut->OutputString(ST->ConOut, buf);
-    ST->ConOut->OutputString(ST->ConOut, L"\r\n");
+    ST->ConOut->OutputString(ST->ConOut, u"\r\n");
 }
 
 static void print_status(EFI_SYSTEM_TABLE *st, CHAR16 *label, EFI_STATUS status)
 {
     st->ConOut->OutputString(st->ConOut, label);
-    print_uint64(st, L"", status);
+    print_uint64(st, u"", status);
 }
 
 static void print_entry_name(EFI_SYSTEM_TABLE *st, EFI_FILE_INFO *info, UINTN size)
@@ -190,7 +190,7 @@ static void print_entry_name(EFI_SYSTEM_TABLE *st, EFI_FILE_INFO *info, UINTN si
     }
 
     if (max_chars == 0) {
-        st->ConOut->OutputString(st->ConOut, L"<invalid entry>");
+        st->ConOut->OutputString(st->ConOut, u"<invalid entry>");
         return;
     }
 
@@ -222,7 +222,7 @@ static void parse_config(
     BootOptions *options
 )
 {
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Parsing configuration file...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Parsing configuration file...\r\n");
     
     // Convert to wide char buffer for easier parsing
     CHAR16 line[512];
@@ -240,7 +240,7 @@ static void parse_config(
                 // Skip empty lines and comments
                 if (line[0] != 0 && line[0] != L'#') {
                     // Look for '=' separator
-                    CHAR16 *eq = strchr16(line, L'=');
+                    CHAR16 *eq = strchr16(line, u'=');
                     if (eq) {
                         *eq = 0;  // Split key and value
                         CHAR16 *key = line;
@@ -250,38 +250,38 @@ static void parse_config(
                         trim_line16(value);
                         
                         // Parse known options
-                        if (strcmp16(key, L"kernel") == 0) {
+                        if (strcmp16(key, u"kernel") == 0) {
                             strcpy16(options->kernel_path, value);
-                            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  kernel = ");
+                            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  kernel = ");
                             SystemTable->ConOut->OutputString(SystemTable->ConOut, value);
-                            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+                            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
                         }
-                        else if (strcmp16(key, L"args") == 0 || strcmp16(key, L"cmdline") == 0) {
+                        else if (strcmp16(key, u"args") == 0 || strcmp16(key, u"cmdline") == 0) {
                             strcpy16(options->kernel_args, value);
-                            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  args = ");
+                            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  args = ");
                             SystemTable->ConOut->OutputString(SystemTable->ConOut, value);
-                            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+                            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
 						}
-						else if (strcmp16(key, L"exit-uefi") == 0) {
-							if (strcmp16(value, L"true") == 0 || strcmp16(value, L"1") == 0) {
+                        else if (strcmp16(key, u"exit-uefi") == 0) {
+                            if (strcmp16(value, u"true") == 0 || strcmp16(value, u"1") == 0) {
 								options->exit_uefi = 1;
-								SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  exit-uefi = true\r\n");
+                                SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  exit-uefi = true\r\n");
 							} else {
 								options->exit_uefi = 0;
-								SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  exit-uefi = false\r\n");
+                                SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  exit-uefi = false\r\n");
 							} 
-						} else if (strcmp16(key, L"bootloader-debug") == 0) {
-						if (strcmp16(value, L"true") == 0 || strcmp16(value, L"1") == 0) {
+                        } else if (strcmp16(key, u"bootloader-debug") == 0) {
+                        if (strcmp16(value, u"true") == 0 || strcmp16(value, u"1") == 0) {
 							options->debug = 1;
-							SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  bootloader-debug = true\r\n");
+                            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  bootloader-debug = true\r\n");
 						} else {
 							options->debug = 0;
-							SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  bootloader-debug = false\r\n");
+                            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  bootloader-debug = false\r\n");
 						}
 					} else {
-						SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  Invalid config line (no '='): ");
+                        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  Invalid config line (no '='): ");
 						SystemTable->ConOut->OutputString(SystemTable->ConOut, line);
-						SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");						}
+                        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");						}
                     }
                 }
                 line_pos = 0;
@@ -292,7 +292,7 @@ static void parse_config(
         }
     }
     
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Configuration parsed.\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Configuration parsed.\r\n");
 }
 
 // Try to load config file
@@ -308,9 +308,9 @@ static EFI_STATUS try_load_config(
     uint8_t config_buffer[CONFIG_FILE_MAX_SIZE];
     UINTN read_size = CONFIG_FILE_MAX_SIZE;
     
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Looking for config at: ");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Looking for config at: ");
     SystemTable->ConOut->OutputString(SystemTable->ConOut, config_path);
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
     
     status = Root->Open(
         Root,
@@ -327,7 +327,7 @@ static EFI_STATUS try_load_config(
     status = ConfigFile->Read(ConfigFile, &read_size, config_buffer);
     
     if (status == EFI_SUCCESS && read_size > 0) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Config file found and loaded.\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Config file found and loaded.\r\n");
         parse_config(SystemTable, config_buffer, read_size, options);
         options->has_config = 1;
     }
@@ -338,7 +338,7 @@ static EFI_STATUS try_load_config(
 // Initialize boot options with defaults
 static void init_boot_options(BootOptions *options)
 {
-    strcpy16(options->kernel_path, L"kernel.bin");
+    strcpy16(options->kernel_path, u"kernel.bin");
     options->kernel_args[0] = 0;
     options->has_config = 0;
 	options->exit_uefi = 0; // default to not exiting UEFI
@@ -562,25 +562,25 @@ static void load_config(
     BootOptions *options
 )
 {
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nSearching for config.cfg...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\nSearching for config.cfg...\r\n");
     
     // Try root of EFI partition first: \config.cfg
-    if (try_load_config(SystemTable, Root, L"config.cfg", options) == EFI_SUCCESS) {
+    if (try_load_config(SystemTable, Root, u"config.cfg", options) == EFI_SUCCESS) {
         return;
     }
     
     // Try common locations
     // \EFI\BOOT\config.cfg
-    if (try_load_config(SystemTable, Root, L"EFI\\BOOT\\config.cfg", options) == EFI_SUCCESS) {
+    if (try_load_config(SystemTable, Root, u"EFI\\BOOT\\config.cfg", options) == EFI_SUCCESS) {
         return;
     }
     
     // \EFI\config.cfg
-    if (try_load_config(SystemTable, Root, L"EFI\\config.cfg", options) == EFI_SUCCESS) {
+    if (try_load_config(SystemTable, Root, u"EFI\\config.cfg", options) == EFI_SUCCESS) {
         return;
     }
     
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"No config.cfg found, using defaults.\r\n\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"No config.cfg found, using defaults.\r\n\r\n");
 }
 
 static EFI_STATUS load_kernel_file(
@@ -598,9 +598,9 @@ static EFI_STATUS load_kernel_file(
 
     *loaded_size = 0;
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Loading kernel: ");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Loading kernel: ");
     SystemTable->ConOut->OutputString(SystemTable->ConOut, options->kernel_path);
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
 
     status = Root->Open(
         Root,
@@ -649,7 +649,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
     SystemTable->ConOut->OutputString(
         SystemTable->ConOut,
-        L"=== NABL Bootloader Version " WIDEN(NABL_VERSION) L" ===\r\n\r\n"
+        u"=== NABL Bootloader Version " WIDEN(NABL_VERSION) u" ===\r\n\r\n"
     );
 
     // Disable UEFI watchdog timer to prevent reboot after ~5 minutes
@@ -668,7 +668,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     );
 
     if (status != EFI_SUCCESS) {
-        print_status(SystemTable, L"HandleProtocol(LoadedImage) failed: ", status);
+        print_status(SystemTable, u"HandleProtocol(LoadedImage) failed: ", status);
         goto halt;
     }
 
@@ -682,7 +682,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     );
 
     if (status != EFI_SUCCESS) {
-        print_status(SystemTable, L"HandleProtocol(FileSystem) failed: ", status);
+        print_status(SystemTable, u"HandleProtocol(FileSystem) failed: ", status);
         goto halt;
     }
 
@@ -691,7 +691,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     status = FileSystem->OpenVolume(FileSystem, &Root);
 
     if (status != EFI_SUCCESS) {
-        print_status(SystemTable, L"OpenVolume failed: ", status);
+        print_status(SystemTable, u"OpenVolume failed: ", status);
         goto halt;
     }
 
@@ -700,15 +700,15 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
 	/* 4.2 CHeck for debug*/
 	if (options.debug) {
-		SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n[NABL DEBUG MODE]\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n[NABL DEBUG MODE]\r\n");
 
 		// Print ~ImageBase~ Kernel load addr (critical for GDB)
-		print_uint64(SystemTable, L"Kernel load addr: ", KERNEL_LOAD_ADDR);
+        print_uint64(SystemTable, u"Kernel load addr: ", KERNEL_LOAD_ADDR);
 		// Nah the next one doesnt work with my current efi header.
 		//print_uint64(SystemTable, L"ImageBase: ", (uint64_t)LoadedImage->ImageBase);
 
 		// Print efi_main address (helps sanity-check offsets)
-		print_uint64(SystemTable, L"efi_main addr: ", (uint64_t)&efi_main);
+        print_uint64(SystemTable, u"efi_main addr: ", (uint64_t)&efi_main);
 
 		//osdevwiki: https://wiki.osdev.org/Debugging_UEFI_applications_with_GDB#Sample_application_using_POSIX_UEFI_library
 
@@ -721,7 +721,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
     SystemTable->ConOut->OutputString(
         SystemTable->ConOut,
-        L"Root directory listing:\r\n\r\n"
+        u"Root directory listing:\r\n\r\n"
     );
 
     /* 5. Read directory entries */
@@ -735,7 +735,7 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
         status = Root->Read(Root, &size, buffer);
 
         if (status != EFI_SUCCESS) {
-            print_status(SystemTable, L"Read failed: ", status);
+            print_status(SystemTable, u"Read failed: ", status);
             break;
         }
 
@@ -744,18 +744,18 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
         info = (EFI_FILE_INFO*)buffer;
         print_entry_name(SystemTable, info, size);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\t");
-        print_uint64(SystemTable, L"", info->FileSize);
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\t");
+        print_uint64(SystemTable, u"", info->FileSize);
     }
 
     SystemTable->ConOut->OutputString(SystemTable->ConOut,
-        L"======\r\n"
-	);
+        u"======\r\n"
+    );
 
     /* 6. Re-open root so file cursor is reset before opening kernel */
     status = FileSystem->OpenVolume(FileSystem, &Root);
     if (status != EFI_SUCCESS) {
-        print_status(SystemTable, L"OpenVolume (reload) failed: ", status);
+        print_status(SystemTable, u"OpenVolume (reload) failed: ", status);
         goto halt;
     }
 
@@ -763,17 +763,17 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     uint64_t kernel_size = 0;
     status = load_kernel_file(SystemTable, Root, &options, KERNEL_LOAD_ADDR, &kernel_size);
     if (status != EFI_SUCCESS) {
-        print_status(SystemTable, L"Loading kernel failed: ", status);
+        print_status(SystemTable, u"Loading kernel failed: ", status);
         goto halt;
     }
 
     if (kernel_size == 0) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Kernel is empty\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Kernel is empty\r\n");
         goto halt;
     }
 
-    print_uint64(SystemTable, L"Kernel load address: ", KERNEL_LOAD_ADDR);
-    print_uint64(SystemTable, L"Kernel loaded size: ", kernel_size);
+    print_uint64(SystemTable, u"Kernel load address: ", KERNEL_LOAD_ADDR);
+    print_uint64(SystemTable, u"Kernel loaded size: ", kernel_size);
 
     /* 8. Prepare boot info structure */
     boot_info.loader_magic = 0x4E41424C;  // "NABL"
@@ -782,34 +782,34 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
     boot_info.uefi_system_table = SystemTable;  // Kernel can use this if needed
 
     /* 9. Display boot information */
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nBoot Information:\r\n");
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  Kernel: ");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\nBoot Information:\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  Kernel: ");
     SystemTable->ConOut->OutputString(SystemTable->ConOut, options.kernel_path);
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
     
     if (options.kernel_args[0] != 0) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"  Args: ");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"  Args: ");
         SystemTable->ConOut->OutputString(SystemTable->ConOut, options.kernel_args);
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
     }
 
     /* 10. Jump to loaded kernel entry point with boot info */
     
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nPreparing kernel boot info...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\nPreparing kernel boot info...\r\n");
     
     // Get framebuffer info
     boot_info.framebuffer_info = setup_graphics_stub(SystemTable);
     if (boot_info.framebuffer_info) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Framebuffer obtained\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Framebuffer obtained\r\n");
     }
     
     // Get ACPI RSDP
     boot_info.acpi_rsdp = find_acpi_tables_stub(SystemTable);
 
     // DEBUG: Check exit_uefi value
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"DEBUG: exit_uefi = ");
-    print_uint64(SystemTable, L"", options.exit_uefi);
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"DEBUG: exit_uefi = ");
+    print_uint64(SystemTable, u"", options.exit_uefi);
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\n");
 
     EFI_MEMORY_DESCRIPTOR *exit_efi_map = NULL;
     UINTN exit_efi_map_size = 0;
@@ -817,8 +817,8 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
 
     /* Check if exit-uefi is set */
     if (options.exit_uefi) {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Exiting UEFI Boot Services...\r\n");
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Jumping to kernel...\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Exiting UEFI Boot Services...\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Jumping to kernel...\r\n");
         
         // Exit UEFI Boot Services - after this, no UEFI calls possible
         status = ExitUefiBootServices(
@@ -842,17 +842,17 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
         // After successful exit, UEFI system table is no longer valid
         boot_info.uefi_system_table = NULL;
     } else {
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Getting memory map...\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Getting memory map...\r\n");
         boot_info.memory_map = get_memory_map_stub(SystemTable, &boot_info.memory_map_count);
 
         if (boot_info.memory_map) {
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Memory map obtained: ");
-            print_uint64(SystemTable, L"", boot_info.memory_map_count);
-            SystemTable->ConOut->OutputString(SystemTable->ConOut, L" entries\r\n");
+            SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Memory map obtained: ");
+            print_uint64(SystemTable, u"", boot_info.memory_map_count);
+            SystemTable->ConOut->OutputString(SystemTable->ConOut, u" entries\r\n");
         }
 
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nNot exiting boot services (exit-uefi=false)\r\n");
-        SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Jumping to kernel...\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\nNot exiting boot services (exit-uefi=false)\r\n");
+        SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Jumping to kernel...\r\n");
     }
     
     // Jump to kernel with System V ABI calling convention (arg in RDI)
@@ -865,10 +865,10 @@ EFI_STATUS efi_main(EFI_HANDLE ImageHandle, EFI_SYSTEM_TABLE *SystemTable)
         : "rdi"
     );
 
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"Kernel returned to bootloader\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"Kernel returned to bootloader\r\n");
 
 halt:
-    SystemTable->ConOut->OutputString(SystemTable->ConOut, L"\r\nHalting...\r\n");
+    SystemTable->ConOut->OutputString(SystemTable->ConOut, u"\r\nHalting...\r\n");
 
     while (1)
         __asm__("hlt");

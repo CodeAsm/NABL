@@ -2,7 +2,7 @@
 
 #include "init.h"
 #include "drivers/serial/serial.h"
-#include "idt.h"
+#include "arch/x86_64/idt.h"
 
 typedef struct __attribute__((packed)) {
 	uint16_t limit;
@@ -93,7 +93,7 @@ void init_gdt() {
 	gdt[2] = 0x00AF92000000FFFFULL;
 
 	load_gdt();
-	serial_print("GDT initialized.\r\n");
+	serial_print("[init] GDT initialized.\r\n");
 }
 
 /**
@@ -108,7 +108,7 @@ void init_idt() {
 	idt_set_gate(6, (uint64_t)panic_handler, 0x08, 0x8E);
 
 	load_idt();
-	serial_print("IDT initialized.\r\n");
+	serial_print("[init] IDT initialized.\r\n");
 }
 /**
  * @brief Initialize the Programmable Interrupt Controller (PIC).
@@ -129,14 +129,14 @@ void init_pic() {
 	outb(0x21, master_mask);
 	outb(0xA1, slave_mask);
 
-	serial_print("PIC initialized and masked.\r\n");
+	serial_print("[init] PIC initialized and masked.\r\n");
 }
 /**
  * @brief Initialize the Advanced Programmable Interrupt Controller (APIC).
  * This function sets up the APIC with the necessary interrupt vectors and enables interrupt handling.
  */
 void init_apic() {
-	serial_print("APIC initialization is not implemented yet.\r\n");
+	serial_print("[init] APIC initialization is not implemented yet.\r\n");
 }
 /**
  * @brief Initialize the CPU.
@@ -180,7 +180,7 @@ void kernel_panic(const char *reason)
  */
 int find_keyboard(void)
 {
-	 serial_print("Scanning PS2/i2c or USB bus for keyboard device...\r\n");
+	 serial_print("[init] Scanning PS2/i2c or USB bus for keyboard device...\r\n");
 	
 	// PS2 keyboard controller ports (standard on QEMU PC emulation)
 	const uint16_t PS2_DATA_PORT = 0x60;
@@ -194,24 +194,24 @@ int find_keyboard(void)
 	// Bit 0: Output buffer status (1 = data available)
 	// Bit 1: Input buffer status (1 = input buffer full)
 	if (status != 0xFF && status != 0x00) {
-		serial_print("PS2 Keyboard detected\r\n");
+		serial_print("[init] PS2 Keyboard detected\r\n");
 		//keyboard_type_demo();
 		//return 1;
 	}else
 	{
-		serial_print("No PS2 keyboard found\r\n");
+		serial_print("[init] No PS2 keyboard found\r\n");
 	}
 
-    serial_print("Scanning PCI bus for USB Host Controllers...\r\n");
+    serial_print("[init] Scanning PCI bus for USB Host Controllers...\r\n");
 
     usb_scan_ctx_t scan = { .found_usb_host = 0 };
     pci_scan_devices(pci_find_usb_host_cb, &scan);
 
     if (!scan.found_usb_host) {
-        serial_print("No USB Host Controller found\r\n");
+        serial_print("[init] No USB Host Controller found\r\n");
        // return 0;
     }
 
-    serial_print("USB host controller(s) detected; USB keyboard enumeration not implemented yet\r\n");
+    serial_print("[init] USB host controller(s) detected; USB keyboard enumeration not implemented yet\r\n");
     return 1;
 }

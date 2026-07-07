@@ -9,5 +9,3 @@
  * 
  */
 #include "hypervisor.h"
-#include "cpu.h"
-#include "../drivers/serial/serial.h"

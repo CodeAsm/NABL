@@ -6,6 +6,6 @@
 #ifndef HYPERVISOR_H
 #define HYPERVISOR_H
 #include <stdint.h>
-#include "cpu.h"
-
+#include "arch/x86_64/cpu.h"
+#include "drivers/serial/serial.h"
 #endif // HYPERVISOR_H

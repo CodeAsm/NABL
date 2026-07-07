@@ -91,6 +91,7 @@ int pci_scan_devices(pci_scan_callback_t cb, void *ctx)
             for (uint8_t func = 0; func < function_count; func++) {
                 uint32_t vendor_device = pci_read((uint8_t)bus, slot, func, 0x00);
                 uint16_t vendor = vendor_device & 0xFFFF;
+#if defined(TEST) 
                 if (vendor == 0xFFFF) {
 					serial_print("No device at bus ");
 					print_hex(bus);
@@ -101,6 +102,7 @@ int pci_scan_devices(pci_scan_callback_t cb, void *ctx)
 					serial_print("\r\n");
                     continue;
                 }
+#endif
 				serial_print("PCI device found at bus ");
 				print_hex(bus);	
 				serial_print(", slot ");

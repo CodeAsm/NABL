@@ -26,12 +26,12 @@ void monitor_init(void) {
 	if (fb_info && fb_info->base) {
 		fill_screen(COLOR_BLACK);
 		// Draw text using the font
-		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_WHITE, COLOR_BLACK);
+		draw_string(10, 10, "Aetherium Hypervisor + VM " AETHERIUM_VERSION, COLOR_WHITE, COLOR_BLACK);
 		draw_string(10, 18, "Initializing...", COLOR_WHITE, COLOR_BLACK);
 	}
 	fill_screen(COLOR_WHITE);
 		// Draw text using the font
-		draw_string(10, 10, "Aetherium Hypervisor + VM", COLOR_BLACK, COLOR_WHITE);
+		draw_string(10, 10, "Aetherium Hypervisor + VM " AETHERIUM_VERSION, COLOR_BLACK, COLOR_WHITE);
 		draw_string(10, 18, "Initializing...", COLOR_BLACK, COLOR_WHITE);
 	return;
 }

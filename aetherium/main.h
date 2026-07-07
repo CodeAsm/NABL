@@ -7,11 +7,12 @@
 #include <stdint.h>
 #include "include/boot_info.h"
 #include "include/util.h"
-#include "include/helper/cpu.h"
-#include "drivers/serial/serial.h"
+#include "include/helper/arch/x86_64/cpu.h"
+#include "include/helper/paging.h"
 #include "drivers/pci/video/qemuvga.h"
 #include "include/helper/graphics/graphics.h"
 #include "drivers/ps2/ps2.h"
+#include "drivers/serial/serial.h"
 #include "monitor/monitor.h"
 
 // Kernel entry point

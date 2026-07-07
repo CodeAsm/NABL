@@ -17,9 +17,10 @@ BUILD_DIR = build
 
 # Bootloader version compiled into source (prefers git describe)
 BOOT_VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1)
+EXTRA_CFLAGS ?=
 
 # Compiler Flags for x86_64 UEFI
-CFLAGS = -target x86_64-unknown-windows \
+BASE_CFLAGS = -target x86_64-unknown-windows \
 		 -g -O0 \
 		 -gdwarf \
 		 -ffreestanding \
@@ -31,6 +32,8 @@ CFLAGS = -target x86_64-unknown-windows \
          -Wall -Wextra \
 		 -I$(SRC_DIR) \
 		 -DNABL_VERSION=\"$(BOOT_VERSION)\"
+CFLAGS ?=
+override CFLAGS += $(BASE_CFLAGS) $(EXTRA_CFLAGS)
 
 LDFLAGS = -flavor link \
           -subsystem:efi_application \

@@ -11,7 +11,6 @@
 
 #include <stdint.h>
 #include "main.h"
-#include "include/helper/paging.h"
 
 framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 
@@ -35,7 +34,6 @@ framebuffer_info_t *fb_info = 0; // Will be set from BootInfo
 void kernel_init( BootInfo *boot_info)
 {    
 	serial_init();
-    serial_print("Kernel_main entered\n");
 
 	// Validate boot magic
 	if (boot_info->loader_magic != 0x4E41424C) { // "NABL" in little-endian
@@ -62,6 +60,8 @@ void kernel_init( BootInfo *boot_info)
 		map_framebuffer((FramebufferInfo *)boot_info->framebuffer_info);
 	}
 	enable_paging();
+	serial_print("[init] Paging initialized and enabled.\n");
+    
 	//printf("Paging initialized and enabled.\n");
 	// init (GDT, IDT, PIC/APIC, etc.) TODO
 	init_gdt();
@@ -69,15 +69,13 @@ void kernel_init( BootInfo *boot_info)
 	init_pic();
 	init_apic();
 
-	serial_print("Bootloader magic and version validated successfully.\n");
-    
     // Set framebuffer info from BootInfo
     if (boot_info->framebuffer_info) {
         fb_info = (framebuffer_info_t *)boot_info->framebuffer_info;
     }
 
 	// Print kernel command line
-	serial_print("Kernel command line: ");
+	serial_print("[init] Kernel command line: ");
 	uint16_t *cmdline = boot_info->cmdline;
 	while (*cmdline) {
 		serial_write(*cmdline++);
@@ -157,6 +155,7 @@ void kernel_init( BootInfo *boot_info)
 void kernel_main( BootInfo *boot_info)
 {
 
+    serial_print("Aetherium Hypervisor " AETHERIUM_VERSION "\n");
 
 	//TODO: enter debug
 	monitor_init();

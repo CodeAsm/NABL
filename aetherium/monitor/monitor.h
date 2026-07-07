@@ -3,7 +3,7 @@
 
 #include "include/boot_info.h"
 #include "include/util.h"
-#include "helper/cpu.h"
+#include "include/helper/arch/x86_64/cpu.h"
 #include "drivers/serial/serial.h"
 #include "drivers/ps2/ps2.h"
 #include "drivers/pci/video/qemuvga.h"

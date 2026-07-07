@@ -19,9 +19,11 @@ OBJS = $(patsubst %.c,$(BUILD_DIR)/%.o,$(SRCS))
 KERNEL_ELF = $(BUILD_DIR)/aetherium.elf
 KERNEL_BIN = $(BUILD_DIR)/aetherium.bin
 CONFIG_FILE = $(BUILD_DIR)/config.cfg
+EXTRA_CFLAGS ?=
 
+AETHERIUM_VERSION ?= 0.0000.$(shell git describe --tags --always --dirty 2>/dev/null || echo 0.1)
 # Compiler flags
-CFLAGS = -target x86_64-elf \
+BASE_CFLAGS = -target x86_64-elf \
 		 -g -O0 \
          -ffreestanding \
          -fno-stack-protector \
@@ -32,6 +34,8 @@ CFLAGS = -target x86_64-elf \
 		 -I./include \
 		 -I./include/helper \
 		 -I./drivers
+CFLAGS ?=
+override CFLAGS += $(BASE_CFLAGS) $(EXTRA_CFLAGS) -DAETHERIUM_VERSION=\"$(AETHERIUM_VERSION)\"
 
 # Linker flags
 LDFLAGS = -T $(LINKER_SCRIPT)

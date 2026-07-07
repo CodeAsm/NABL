@@ -10,7 +10,7 @@
  */
 #include "cpu.h"
 #include "util.h"
-#include "../drivers/serial/serial.h"
+#include "../../../../drivers/serial/serial.h"
 
 //TODO, features detectie structure is weird, why and determine maybe substructure.
 /** @brief Retrieve CPU information and features.
