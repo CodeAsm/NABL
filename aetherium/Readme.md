@@ -5,23 +5,21 @@ No promises.
 
 ## How to build
 
-Run make
+Run:
+```sh
+make debug-aetherium
+```
+press the unpause in qemu. 
+
+To get more debug information while running, build a full-debug version.
+might move this into a verbose mode or something:
+```sh
+make debug-aetherium CFLAGS+=' -DTEST' 
+```
 
 ## How to run
 
 Read NABL readme, build, make run enjoy
-
-## TODO
-
-
-- Fase 0: Fundament (boot + kernel readiness)
- Long mode kernel stabiel krijgen (paging, IDT, GDT)
- Memory manager (page allocator + phys/virt mapping)
- Basis interrupt handling (exceptions + IRQ routing)
- Timer (APIC of PIT, maakt niet uit voor nu)
- Debug output (serial of framebuffer)
-
-
 
 ## Ideas
 

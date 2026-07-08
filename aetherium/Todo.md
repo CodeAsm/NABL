@@ -8,7 +8,7 @@
  Doel: stabiele host-omgeving vóór VM
 
  - relocate IDT, GDT and clean init
- - Extended debug output: make debug-aetherium CFLAGS+=' -DTEST'
+ - Extended debug output: make debug-aetherium CFLAGS+=' -DTEST' (#if defined(TEST) )
  - Exceptions (#DE, #UD, #PF, enz.)
    - PIC initialiseren en remappen (meestal naar IRQ's 32–47)
    - PIT-timer via PIC
